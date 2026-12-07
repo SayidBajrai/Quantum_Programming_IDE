@@ -1,49 +1,97 @@
-"""
-Executor module - glue logic that orchestrates the compilation pipeline
-"""
+"""Executor module - glue logic that orchestrates the compilation pipeline."""
 from compiler.parser import parse_qasm
-from compiler.simulator import simulate_from_qasm_string, simulate
+from compiler.simulator import simulate, describe_circuit
 from utils.errors import CompilationError, SimulationError
 
-def compile_and_simulate(code: str, shots: int = 1024, language: str = 'openqasm3'):
+
+def _backend_info(shots, seed, method, optimization_level, noise_level):
+    return {
+        "name": "AerSimulator",
+        "kind": "local-simulator",
+        "method": method or "automatic",
+        "shots": shots,
+        "seed": seed,
+        "optimization_level": optimization_level,
+        "noise_level": noise_level,
+    }
+
+
+def compile_and_simulate(
+    code: str,
+    shots: int = 1024,
+    language: str = "openqasm3",
+    seed: int = None,
+    method: str = "automatic",
+    optimization_level: int = 1,
+    noise_level: float = 0.0,
+):
     """
-    Complete compilation and simulation pipeline
-    
+    Complete compilation and simulation pipeline.
+
     Pipeline:
-    1. Parse quantum code (OpenQASM 3 or Quanta) to QuantumCircuit (if parser available)
-    2. Simulate and return results
-    
-    Args:
-        code: Quantum source code (OpenQASM 3 or Quanta)
-        shots: Number of simulation shots
-        language: Language format ('openqasm3' or 'quanta')
-        
+    1. Parse quantum code (OpenQASM 3 or Quanta) to QuantumCircuit
+    2. Simulate with the configured Aer backend
+    3. Return counts, circuit metrics, and backend metadata
+
     Returns:
-        Dictionary with:
-        - counts: Measurement results
-        - qubits: Number of qubits
-        - shots: Number of shots used
+        Dictionary with counts, qubits, shots, metrics, and backend info.
     """
     try:
-        if language == 'quanta':
+        if language == "quanta":
             from compiler.quanta_helpers import run_quanta, QUANTA_AVAILABLE
+
             if not QUANTA_AVAILABLE:
                 raise CompilationError(
                     "Quanta parser not available. Please install quanta-lang: "
                     "pip install quanta-lang"
                 )
+
+            # Prefer the Qiskit circuit path so metrics, seeds and noise apply
+            # uniformly. Fall back to quanta.run() for programs that only the
+            # Quanta runtime can execute.
+            try:
+                circuit = parse_qasm(code, language="quanta")
+                if circuit is not None:
+                    metrics = describe_circuit(circuit)
+                    counts = simulate(
+                        circuit,
+                        shots,
+                        seed=seed,
+                        method=method,
+                        optimization_level=optimization_level,
+                        noise_level=noise_level,
+                    )
+                    return {
+                        "counts": counts,
+                        "qubits": circuit.num_qubits,
+                        "shots": shots,
+                        "metrics": metrics,
+                        "backend": _backend_info(shots, seed, method, optimization_level, noise_level),
+                    }
+            except SimulationError:
+                raise
+            except Exception:
+                pass
+
             try:
                 result = run_quanta(code, shots=shots)
                 counts = result.get("counts", {})
-                num_qubits = 0
-                if "num_qubits" in result:
-                    num_qubits = result["num_qubits"]
-                elif counts:
+                num_qubits = result.get("num_qubits", 0)
+                if not num_qubits and counts:
                     num_qubits = len(max(counts.keys(), key=len))
+                metrics = None
+                try:
+                    circuit = parse_qasm(code, language="quanta")
+                    if circuit is not None:
+                        metrics = describe_circuit(circuit)
+                except Exception:
+                    metrics = None
                 return {
                     "counts": counts,
                     "qubits": num_qubits,
                     "shots": result.get("shots", shots),
+                    "metrics": metrics,
+                    "backend": _backend_info(shots, seed, method, optimization_level, noise_level),
                 }
             except (RuntimeError, SimulationError):
                 pass
@@ -57,37 +105,37 @@ def compile_and_simulate(code: str, shots: int = 1024, language: str = 'openqasm
                     raise
 
         circuit = parse_qasm(code, language=language)
-        
-        # If parser is not available, parse_qasm returns None
+
         if circuit is None:
-            if language == 'quanta':
-                raise CompilationError(
-                    "Quanta parser not available. Please install quanta-lang: "
-                    "pip install quanta-lang"
-                )
-            else:
-                raise CompilationError(
-                    "OpenQASM 3 parser not available. Please install qiskit-qasm3-import: "
-                    "pip install qiskit-qasm3-import"
-                )
-        
-        # Simulate the parsed circuit
+            raise CompilationError(
+                "OpenQASM 3 parser not available. Please install qiskit-qasm3-import: "
+                "pip install qiskit-qasm3-import"
+            )
+
+        metrics = describe_circuit(circuit)
         try:
-            counts = simulate(circuit, shots)
+            counts = simulate(
+                circuit,
+                shots,
+                seed=seed,
+                method=method,
+                optimization_level=optimization_level,
+                noise_level=noise_level,
+            )
             return {
                 "counts": counts,
                 "qubits": circuit.num_qubits,
-                "shots": shots
+                "shots": shots,
+                "metrics": metrics,
+                "backend": _backend_info(shots, seed, method, optimization_level, noise_level),
             }
         except SimulationError:
             raise
         except Exception as e:
             raise SimulationError(f"Simulation failed: {str(e)}")
-            
-    except CompilationError:
-        # Re-raise compilation errors (parse errors, etc.)
+
+    except (CompilationError, SimulationError):
         raise
     except Exception as e:
-        # Wrap any other errors as CompilationError
-        lang_name = 'Quanta' if language == 'quanta' else 'OpenQASM 3'
+        lang_name = "Quanta" if language == "quanta" else "OpenQASM 3"
         raise CompilationError(f"Failed to parse {lang_name} code: {str(e)}")

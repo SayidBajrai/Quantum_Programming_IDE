@@ -1,9 +1,18 @@
 // Gate modifiers — ctrl @ and inv @ (hover ctrl/inv for docs)
 qbit[2] q
 
+// Prepare |+> on q[0] and |1> on q[1].
 H(q[0])
-ctrl @ CNot(q[0], q[1])
-Print(f"After ctrl CNot:\n{q:prob}")
+X(q[1])
 
+// ctrl @ Z is a controlled-Z: the phase kicks back onto q[0].
+ctrl @ Z(q[0], q[1])
+Print(f"After ctrl Z (phase kickback):\n{q:prob}")
+
+// inv @ applies the inverse gate. H is self-inverse, so this is H again.
 inv @ H(q[0])
 Print(f"After inv H:\n{q:prob}")
+
+// Measure so the Run button also returns counts.
+bit[2] c
+Measure(q, c)

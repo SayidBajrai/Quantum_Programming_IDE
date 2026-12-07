@@ -9,6 +9,20 @@ from utils.errors import SimulationError
 import openqasm3
 import re
 
+SUPPORTED_METHODS = {
+    "automatic",
+    "statevector",
+    "density_matrix",
+    "stabilizer",
+    "matrix_product_state",
+    "extended_stabilizer",
+    "tensor_network",
+}
+
+ONE_QUBIT_GATES = ("h", "x", "y", "z", "s", "sdg", "t", "tdg", "rx", "ry", "rz", "p", "u", "id")
+TWO_QUBIT_GATES = ("cx", "cy", "cz", "ch", "swap")
+THREE_QUBIT_GATES = ("ccx", "cswap")
+
 def convert_qasm3_to_qasm2(qasm3_code: str) -> str:
     """
     Convert OpenQASM 3 code to OpenQASM 2.0 compatible format
@@ -96,14 +110,85 @@ def convert_qasm3_to_qasm2(qasm3_code: str) -> str:
     
     return qasm2_code
 
-def simulate(circuit: QuantumCircuit, shots: int = 1024):
+def build_noise_model(noise_level: float = 0.0):
+    """Build a simple depolarizing + readout noise model.
+
+    noise_level is the single-qubit depolarizing probability. Two-qubit
+    gates receive a higher error rate (capped at 0.5) and readout errors use
+    the same probability, which is a useful first-order model for NISQ
+    hardware studies.
     """
-    Simulate quantum circuit and return measurement results
-    
+    from qiskit_aer.noise import NoiseModel, ReadoutError, depolarizing_error
+
+    try:
+        level = float(noise_level)
+    except (TypeError, ValueError):
+        level = 0.0
+    if level <= 0:
+        return None
+
+    level = min(level, 0.5)
+    two_qubit_level = min(level * 3.0, 0.5)
+    noise_model = NoiseModel()
+    noise_model.add_all_qubit_quantum_error(depolarizing_error(level, 1), list(ONE_QUBIT_GATES))
+    noise_model.add_all_qubit_quantum_error(depolarizing_error(two_qubit_level, 2), list(TWO_QUBIT_GATES))
+    noise_model.add_all_qubit_quantum_error(depolarizing_error(min(two_qubit_level * 1.5, 0.5), 3), list(THREE_QUBIT_GATES))
+    readout = ReadoutError([[1 - level, level], [level, 1 - level]])
+    noise_model.add_all_qubit_readout_error(readout)
+    return noise_model
+
+
+def describe_circuit(circuit: QuantumCircuit) -> dict:
+    """Return professional-grade circuit metrics for the IDE inspector."""
+    operations = circuit.count_ops()
+    gates = {str(name): int(count) for name, count in operations.items()}
+    measurements = int(operations.get("measure", 0))
+    two_qubit_count = 0
+    three_qubit_count = 0
+    gate_count = 0
+    for instruction in circuit.data:
+        name = instruction.operation.name
+        if name in ("measure", "reset", "barrier"):
+            continue
+        gate_count += 1
+        arity = len(instruction.qubits)
+        if arity == 2:
+            two_qubit_count += 1
+        elif arity == 3:
+            three_qubit_count += 1
+    return {
+        "qubits": int(circuit.num_qubits),
+        "classical_bits": int(circuit.num_clbits),
+        "depth": int(circuit.depth()),
+        "size": int(circuit.size()),
+        "gates": gates,
+        "gate_count": int(gate_count),
+        "measurements": measurements,
+        "two_qubit_gates": int(two_qubit_count),
+        "three_qubit_gates": int(three_qubit_count),
+        "parameters": int(len(circuit.parameters)),
+    }
+
+
+def simulate(
+    circuit: QuantumCircuit,
+    shots: int = 1024,
+    seed: int = None,
+    method: str = "automatic",
+    optimization_level: int = 1,
+    noise_level: float = 0.0,
+):
+    """
+    Simulate a quantum circuit and return measurement results.
+
     Args:
         circuit: Qiskit QuantumCircuit
         shots: Number of simulation shots
-        
+        seed: Optional simulator seed for reproducible runs
+        method: Aer simulation method (automatic, statevector, density_matrix, ...)
+        optimization_level: Transpiler optimization level (0-3)
+        noise_level: Optional depolarizing noise probability
+
     Returns:
         Dictionary of measurement counts
     """
@@ -117,7 +202,25 @@ def simulate(circuit: QuantumCircuit, shots: int = 1024):
         if not has_measurements:
             raise SimulationError("Circuit has no measurement operations. Add 'measure' statements before simulating.")
         
-        sim = AerSimulator()
+        if method not in SUPPORTED_METHODS:
+            method = "automatic"
+        try:
+            optimization_level = max(0, min(3, int(optimization_level)))
+        except (TypeError, ValueError):
+            optimization_level = 1
+        try:
+            noise_level = max(0.0, min(0.5, float(noise_level)))
+        except (TypeError, ValueError):
+            noise_level = 0.0
+
+        noise_model = build_noise_model(noise_level)
+        sim_options = {"method": method}
+        if seed is not None:
+            try:
+                sim_options["seed_simulator"] = int(seed)
+            except (TypeError, ValueError):
+                pass
+        sim = AerSimulator(**sim_options, noise_model=noise_model)
         
         # Check if circuit has parameters that need to be bound
         if circuit.parameters:
@@ -133,7 +236,7 @@ def simulate(circuit: QuantumCircuit, shots: int = 1024):
             circuit = circuit.assign_parameters(parameter_binds)
         
         # Transpile for the simulator
-        transpiled_circuit = transpile(circuit, sim)
+        transpiled_circuit = transpile(circuit, sim, optimization_level=optimization_level)
         # Run simulation
         job = sim.run(transpiled_circuit, shots=shots)
         

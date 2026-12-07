@@ -7,3 +7,7 @@ QAdd(a, b, result)
 Print(f"a={a:prob}")
 Print(f"b={b:prob}")
 Print(f"a+b={result:prob}")
+
+// Measure the result so the Run button also returns counts.
+bit[3] c
+Measure(result, c)

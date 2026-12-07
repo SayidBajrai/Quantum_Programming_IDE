@@ -4,184 +4,430 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QASM IDE - Compiler</title>
+    <title>Quanta Studio - Quantum IDE</title>
+    <meta name="application-name" content="Quanta Studio">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <script src="{{ url_for('static', filename='js/tailwind.min.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ide.css') }}">
     <!-- Monaco Editor -->
     <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 </head>
 
-<body class="bg-[#0f0f0f] text-gray-100 app-shell" data-theme="dark">
-    <!-- Top Bar -->
-    <div id="topBar" class="bg-[#1a1a1a] border-b border-gray-800 px-2 py-2">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-4">
-                <button id="sidebarToggleDesktop" class="hidden md:block p-0 hover:bg-gray-800 rounded-lg transition"
-                    title="Toggle sidebar">
-                    <svg id="sidebarToggleDesktopIcon" class="w-6 h-6" fill="none" stroke="currentColor"
-                        viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
-                    </svg>
-                </button>
-                <div id="logoIcon" class="text-2xl font-bold text-green-400">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="1"></circle>
-                        <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
-                        <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
-                    </svg>
-                </div>
-                <h1 class="text-xl font-semibold">Quantum Programming IDE</h1>
+<body class="bg-[#0f0f0f] text-gray-100 app-shell ide-shell" data-theme="dark">
+    <!-- ================================================================
+         Title bar
+         ================================================================ -->
+    <div id="topBar" class="bg-[#1a1a1a] border-b border-gray-800 px-2 py-2 ide-titlebar">
+        <div class="ide-titlebar-left">
+            <div id="logoIcon" class="ide-brand-mark">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
+                    <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
+                </svg>
             </div>
-            <div class="flex items-center space-x-4">
-                <button id="sidebarToggleMobile" class="md:hidden p-2 hover:bg-gray-800 rounded-lg transition">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M4 6h16M4 12h16M4 18h16"></path>
+            <div class="ide-brand">
+                <div class="ide-brand-text">
+                    <span class="ide-brand-name">Quanta<span>Studio</span></span>
+                    <span class="ide-brand-sub">Professional Quantum IDE</span>
+                </div>
+            </div>
+            <nav class="ide-menubar" aria-label="Application menu">
+                <button class="ide-menu-btn" data-ide-menu="file">File</button>
+                <button class="ide-menu-btn" data-ide-menu="edit">Edit</button>
+                <button class="ide-menu-btn" data-ide-menu="view">View</button>
+                <button class="ide-menu-btn" data-ide-menu="run">Run</button>
+                <button class="ide-menu-btn" data-ide-menu="help">Help</button>
+            </nav>
+        </div>
+
+        <div class="ide-titlebar-center">
+            <button id="ideCommandTrigger" class="ide-search-trigger" title="Search files or run a command">
+                <span class="ide-search-trigger-left">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                    <span id="ideCommandHint">Search files, gates, commands…</span>
+                </span>
+                <span class="ide-kbd">Ctrl K</span>
+            </button>
+        </div>
+
+        <div class="ide-titlebar-right">
+            <span id="quantaVersionBadge" class="hidden ide-mono text-[10px] text-[var(--ide-text-dim)]" title="Installed quanta-lang version"></span>
+            <button id="ideQuickOpenBtn" class="ide-icon-btn" title="Quick open (Ctrl+P)">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>
+            </button>
+            <button id="themeToggle" class="ide-icon-btn" title="Toggle theme">
+                <span id="themeIcon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
                     </svg>
+                </span>
+            </button>
+            <button id="sidebarToggleMobile" class="ide-icon-btn md:hidden" title="Menu">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+            <div id="ideWindowControls" class="ide-window-controls" role="group" aria-label="Window controls">
+                <button id="ideWindowMinimize" class="ide-window-btn" title="Minimize" aria-label="Minimize">
+                    <svg viewBox="0 0 10 10"><path d="M0 5.5h10"></path></svg>
                 </button>
-                <button id="themeToggle"
-                    class="px-2 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition flex items-center space-x-2">
-                    <span id="themeIcon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                        </svg>
-                    </span>
-                    <!-- <span id="themeText">Dark Mode</span> -->
+                <button id="ideWindowMaximize" class="ide-window-btn" title="Maximize" aria-label="Maximize">
+                    <svg class="ide-window-icon-max" viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9"></rect></svg>
+                    <svg class="ide-window-icon-restore" viewBox="0 0 10 10"><rect x="0.5" y="2.5" width="7" height="7"></rect><path d="M2.5 2.5V0.5h7v7h-2"></path></svg>
+                </button>
+                <button id="ideWindowClose" class="ide-window-btn ide-window-close" title="Close" aria-label="Close">
+                    <svg viewBox="0 0 10 10"><path d="M0.5 0.5l9 9M9.5 0.5l-9 9"></path></svg>
                 </button>
             </div>
         </div>
     </div>
 
-    <div id="appLayout">
+    <!-- ================================================================
+         Workspace
+         ================================================================ -->
+    <div id="appLayout" class="ide-layout">
+        <!-- Activity bar -->
+        <div id="ideActivityBar" role="toolbar" aria-label="Activity bar">
+            <button id="sidebarToggleDesktop" class="ide-activity-btn" title="Toggle sidebar (Ctrl+B)" aria-label="Toggle sidebar">
+                <svg id="sidebarToggleDesktopIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
+                </svg>
+            </button>
+            <button class="ide-activity-btn active" data-ide-panel="workspace" title="Workspace">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18"></path><path d="M9 21V9"></path></svg>
+            </button>
+            <button class="ide-activity-btn" data-ide-panel="explorer" title="Explorer (Ctrl+Shift+E)">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 8.1 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+            </button>
+            <button class="ide-activity-btn" data-ide-panel="search" title="Search (Ctrl+Shift+F)">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            </button>
+            <button class="ide-activity-btn" data-ide-panel="quantum" title="Quantum Lab">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"></circle><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="m4.93 4.93 2.83 2.83"></path><path d="m16.24 16.24 2.83 2.83"></path><path d="M2 12h4"></path><path d="M18 12h4"></path><path d="m4.93 19.07 2.83-2.83"></path><path d="m16.24 7.76 2.83-2.83"></path></svg>
+            </button>
+            <button class="ide-activity-btn" data-ide-panel="docs" title="Reference & shortcuts">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            </button>
+            <button class="ide-activity-btn" data-ide-panel="settings" title="Settings">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            </button>
+        </div>
+
         <!-- Sidebar -->
-        <div id="sidebar"
-            class="w-64 bg-[#1a1a1a] border-r border-gray-800 p-2 transition-all duration-300 overflow-y-auto h-full min-h-0">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-sm font-semibold text-gray-300">Menu</h2>
-            </div>
-
-            <nav class="space-y-2">
-                <a href="/home" class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition flex items-center space-x-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                    </svg>
-                    <span>Home</span>
-                </a>
-                <a href="/compiler" class="nav-item active w-full text-left px-4 py-2 rounded-lg bg-gray-800 text-gray-900 flex items-left space-x-2">
-                    <svg id="compilerNavIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg>
-                    <span>Compiler</span>
-                </a>
-                <a href="/circuit" class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition flex items-center space-x-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                        <line x1="8" y1="21" x2="16" y2="21"></line>
-                        <line x1="12" y1="17" x2="12" y2="21"></line>
-                    </svg>
-                    <span>Circuit Builder</span>
-                </a>
-                <!-- <button class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition">
-                    ⚡ Simulator
-                </button>
-                <button class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition">
-                    ⚙️ Settings
-                </button> -->
-            </nav>
-
-            <div id="quantaFnBrowser" class="mt-6 quanta-only hidden">
-                <div class="flex items-center justify-between mb-2">
-                    <h3 class="text-sm font-semibold text-gray-400">Functions</h3>
-                    <button id="functionsToggle" class="p-1 hover:bg-gray-800 rounded transition" title="Toggle Functions section">
-                        <svg id="functionsToggleIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
-                        </svg>
+        <div id="sidebar" class="w-64 bg-[#1a1a1a] border-r border-gray-800 p-2 ide-sidebar" data-active-panel="workspace">
+            <div class="ide-sidebar-header">
+                <span class="ide-sidebar-title" id="ideSidebarTitle">Workspace</span>
+                <div class="ide-sidebar-tools">
+                    <button class="ide-section-action ide-explorer-tool" id="ideExplorerCollapseAll" title="Collapse folders in Explorer" type="button">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 20 5-5 5 5"></path><path d="m7 4 5 5 5-5"></path></svg>
                     </button>
-                </div>
-                <div id="functionsContent">
-                    <select id="quantaFnCategory" class="w-full mb-2 px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200"></select>
-                    <div id="quantaFnList" class="space-y-0.5"></div>
+                    <button class="ide-section-action ide-explorer-tool" id="ideExplorerRefresh" title="Refresh Explorer" type="button">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>
+                    </button>
+                    <button class="ide-section-action" id="ideSidebarCollapse" title="Close sidebar" type="button">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"></path></svg>
+                    </button>
                 </div>
             </div>
 
-            <div class="mt-6">
-                <div class="flex items-center justify-between mb-2">
-                    <h3 class="text-sm font-semibold text-gray-400">Examples</h3>
-                    <button id="examplesToggle" class="p-1 hover:bg-gray-800 rounded transition" title="Toggle Examples section">
-                        <svg id="examplesToggleIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
-                        </svg>
+            <!-- Explorer -->
+            <div class="ide-sidebar-panel ide-explorer" data-ide-panel-content="explorer" hidden>
+                <div class="ide-tree-section">
+                    <button type="button" id="examplesToggle" class="ide-tree-section-head" title="Examples">
+                        <svg class="ide-tree-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+                        <span>Examples</span>
                     </button>
+                    <div id="examplesContent" class="ide-tree-body">
+                        <div id="exampleGallery"></div>
+                    </div>
                 </div>
-                <div id="examplesContent">
-                    <select id="exampleCategory" class="w-full mb-2 px-2 py-1 bg-gray-800 border border-gray-700 rounded text-xs text-gray-200">
-                        <option value="all">All</option>
-                        <option value="basics">Basics</option>
-                        <option value="algorithms">Algorithms</option>
-                        <option value="debug">Debug formats</option>
-                        <option value="arithmetic">Arithmetic</option>
-                        <option value="advanced">Advanced (OQ3)</option>
-                    </select>
-                    <div id="exampleGallery" class="space-y-1"></div>
+
+                <div class="ide-tree-section">
+                    <button type="button" id="savedToggle" class="ide-tree-section-head" title="Saved programs">
+                        <svg class="ide-tree-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+                        <span>Saved programs</span>
+                    </button>
+                    <div id="savedExamples" class="ide-tree-body"></div>
+                </div>
+
+                <div id="quantaFnBrowser" class="ide-tree-section quanta-only hidden">
+                    <button type="button" id="functionsToggle" class="ide-tree-section-head" title="Functions">
+                        <svg class="ide-tree-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+                        <span>Functions</span>
+                    </button>
+                    <div id="functionsContent" class="ide-tree-body">
+                        <div class="ide-tree-filter">
+                            <select id="quantaFnCategory" aria-label="Function category"></select>
+                        </div>
+                        <div id="quantaFnList"></div>
+                    </div>
                 </div>
             </div>
 
-            <div class="mt-8">
-                <div class="flex items-center justify-between mb-2">
-                    <h3 class="text-sm font-semibold text-gray-400">Saved</h3>
-                    <button id="savedToggle" class="p-1 hover:bg-gray-800 rounded transition" title="Toggle Saved section">
-                        <svg id="savedToggleIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
-                        </svg>
+            <!-- Workspace -->
+            <div class="ide-sidebar-panel" data-ide-panel-content="workspace">
+                <div class="ide-workspace">
+                    <p class="ide-workspace-kicker">Quanta Studio</p>
+                    <nav class="ide-workspace-nav" aria-label="Workspace">
+                        <a href="/home" class="ide-workspace-link">
+                            <span class="ide-workspace-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                            </span>
+                            <span class="ide-workspace-copy">
+                                <span class="ide-workspace-name">Home</span>
+                                <span class="ide-workspace-desc">Start a session and open the feature tour</span>
+                            </span>
+                        </a>
+                        <a href="/compiler" class="ide-workspace-link is-current">
+                            <span class="ide-workspace-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg>
+                            </span>
+                            <span class="ide-workspace-copy">
+                                <span class="ide-workspace-name">Quantum IDE</span>
+                                <span class="ide-workspace-desc">Edit, simulate and inspect programs</span>
+                            </span>
+                        </a>
+                        <a href="/circuit" class="ide-workspace-link">
+                            <span class="ide-workspace-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                            </span>
+                            <span class="ide-workspace-copy">
+                                <span class="ide-workspace-name">Circuit Builder</span>
+                                <span class="ide-workspace-desc">Assemble a circuit from the gate palette</span>
+                            </span>
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Search -->
+            <div class="ide-sidebar-panel" data-ide-panel-content="search" hidden>
+                <div class="ide-section">
+                    <div class="ide-search-box">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                        <input id="ideSearchInput" type="search" placeholder="Search in current program" autocomplete="off">
+                    </div>
+                    <div id="ideSearchResults" class="ide-search-results">
+                        <div class="ide-search-hit" style="cursor:default;color:var(--ide-text-dim)">Type to search the active editor, saved programs and examples.</div>
+                    </div>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Saved programs</span></div>
+                    <div id="ideSearchFiles" class="ide-search-results" style="max-height:220px"></div>
+                </div>
+            </div>
+
+            <!-- Quantum lab -->
+            <div class="ide-sidebar-panel" data-ide-panel-content="quantum" hidden>
+                <div class="ide-section">
+                    <div class="ide-section-head">
+                        <span class="ide-section-title">Simulation backend</span>
+                        <span class="ide-status-dot" title="Local simulator ready"></span>
+                    </div>
+                    <div class="ide-info-grid">
+                        <div class="ide-info-tile">
+                            <div class="ide-info-label">Engine</div>
+                            <div class="ide-info-value" style="font-size:12px">AerSimulator</div>
+                        </div>
+                        <div class="ide-info-tile">
+                            <div class="ide-info-label">Target</div>
+                            <div class="ide-info-value" style="font-size:12px">Local</div>
+                        </div>
+                    </div>
+                    <div class="ide-field" style="margin-top:8px">
+                        <label for="ideNoiseInputSide">Noise model (depolarizing p)</label>
+                        <input id="ideNoiseInputSide" type="number" min="0" max="0.5" step="0.001" value="0">
+                    </div>
+                    <button id="ideAnalyzeBtn" class="ide-btn" style="width:100%;justify-content:center">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                        Analyze circuit
                     </button>
                 </div>
-                <div id="savedExamples" class="space-y-2">
-                    <!-- Saved files will be loaded dynamically here -->
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Circuit metrics</span></div>
+                    <div id="ideQuantumMetrics" class="ide-info-grid">
+                        <div class="ide-info-tile"><div class="ide-info-label">Qubits</div><div class="ide-info-value">—</div></div>
+                        <div class="ide-info-tile"><div class="ide-info-label">Depth</div><div class="ide-info-value">—</div></div>
+                        <div class="ide-info-tile"><div class="ide-info-label">Gates</div><div class="ide-info-value">—</div></div>
+                        <div class="ide-info-tile"><div class="ide-info-label">2Q gates</div><div class="ide-info-value">—</div></div>
+                    </div>
+                    <div id="ideQuantumGateChips" class="ide-gate-chips"></div>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Run configuration</span></div>
+                    <div class="ide-field">
+                        <label for="ideShotsSide">Shots</label>
+                        <input id="ideShotsSide" type="number" min="1" max="100000" value="1024">
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideSeedSide">Seed (blank = random)</label>
+                        <input id="ideSeedSide" type="number" placeholder="random">
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideMethodSide">Simulation method</label>
+                        <select id="ideMethodSide">
+                            <option value="automatic">Automatic</option>
+                            <option value="statevector">Statevector</option>
+                            <option value="density_matrix">Density matrix</option>
+                            <option value="stabilizer">Stabilizer (Clifford)</option>
+                            <option value="matrix_product_state">Matrix product state</option>
+                            <option value="extended_stabilizer">Extended stabilizer</option>
+                            <option value="tensor_network">Tensor network</option>
+                        </select>
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideOptimizationSide">Transpiler optimization</label>
+                        <select id="ideOptimizationSide">
+                            <option value="0">0 — none</option>
+                            <option value="1" selected>1 — light</option>
+                            <option value="2">2 — standard</option>
+                            <option value="3">3 — heavy</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Docs -->
+            <div class="ide-sidebar-panel" data-ide-panel-content="docs" hidden>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Quick reference</span></div>
+                    <div class="ide-doc-list">
+                        <a class="ide-doc-item" href="https://openqasm.com/" target="_blank" rel="noopener">OpenQASM 3 specification <code>↗</code></a>
+                        <a class="ide-doc-item" href="https://docs.quantum.ibm.com/" target="_blank" rel="noopener">Qiskit reference <code>↗</code></a>
+                        <a class="ide-doc-item" href="/home">Example feature tour <code>↗</code></a>
+                        <a class="ide-doc-item" href="/circuit">Visual circuit builder <code>↗</code></a>
+                    </div>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Insert snippet</span></div>
+                    <button class="ide-snippet-btn" data-ide-snippet='OPENQASM 3;
+include "stdgates.inc";'>OpenQASM 3 header</button>
+                    <button class="ide-snippet-btn" data-ide-snippet='qubit[2] q;
+bit[2] c;'>2-qubit registers</button>
+                    <button class="ide-snippet-btn" data-ide-snippet='h q[0];'>Hadamard</button>
+                    <button class="ide-snippet-btn" data-ide-snippet='cx q[0], q[1];'>CNOT</button>
+                    <button class="ide-snippet-btn" data-ide-snippet='measure q -> c;'>Measure register</button>
+                    <button class="ide-snippet-btn" data-ide-snippet='Print(q, ":prob")'>Quanta: probabilities</button>
+                    <button class="ide-snippet-btn" data-ide-snippet='Print(q, ":bloch")'>Quanta: Bloch vector</button>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Keyboard shortcuts</span></div>
+                    <div class="ide-doc-list">
+                        <div class="ide-doc-item">Command palette <code>Ctrl+Shift+P</code></div>
+                        <div class="ide-doc-item">Quick open <code>Ctrl+P</code></div>
+                        <div class="ide-doc-item">Run simulation <code>Ctrl+Enter</code></div>
+                        <div class="ide-doc-item">Debug (Quanta) <code>Ctrl+Shift+Enter</code></div>
+                        <div class="ide-doc-item">Save program <code>Ctrl+S</code></div>
+                        <div class="ide-doc-item">Toggle sidebar <code>Ctrl+B</code></div>
+                        <div class="ide-doc-item">Toggle panel <code>Ctrl+J</code></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div class="ide-sidebar-panel" data-ide-panel-content="settings" hidden>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Editor</span></div>
+                    <div class="ide-setting-row">
+                        <span>Font size</span>
+                        <input id="ideSettingFontSize" type="range" min="11" max="22" step="1" value="14">
+                    </div>
+                    <div class="ide-setting-row">
+                        <span>Word wrap</span>
+                        <label class="ide-switch"><input id="ideSettingWordWrap" type="checkbox" checked><span></span></label>
+                    </div>
+                    <div class="ide-setting-row">
+                        <span>Minimap</span>
+                        <label class="ide-switch"><input id="ideSettingMinimap" type="checkbox"><span></span></label>
+                    </div>
+                    <div class="ide-setting-row">
+                        <span>Smooth cursor</span>
+                        <label class="ide-switch"><input id="ideSettingSmoothCursor" type="checkbox" checked><span></span></label>
+                    </div>
+                    <div class="ide-setting-row">
+                        <span>Bracket guides</span>
+                        <label class="ide-switch"><input id="ideSettingBracketGuides" type="checkbox" checked><span></span></label>
+                    </div>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Appearance</span></div>
+                    <div class="ide-setting-row">
+                        <span>Theme</span>
+                        <button id="ideSettingTheme" class="ide-btn">Toggle</button>
+                    </div>
+                    <div class="ide-setting-row">
+                        <span>Diagnostics</span>
+                        <label class="ide-switch"><input id="ideSettingDiagnostics" type="checkbox" checked><span></span></label>
+                    </div>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Workspace</span></div>
+                    <div class="ide-setting-row">
+                        <span>Auto-save on run</span>
+                        <label class="ide-switch"><input id="ideSettingAutoSave" type="checkbox"><span></span></label>
+                    </div>
+                    <button id="ideResetSettings" class="ide-btn" style="width:100%;justify-content:center;margin-top:5px">Reset editor settings</button>
                 </div>
             </div>
         </div>
 
-        <!-- Main Content -->
-        <div class="app-main flex flex-col min-w-0 h-full">
-            <!-- Code Editor and Right Panel -->
-            <div id="editorSection" class="flex gap-0 flex-1 min-h-0">
-                <!-- Code Editor Section -->
-                <div id="codeEditorSection" class="flex flex-col min-h-0" style="width: 50%; min-width: 200px;">
-                    <div class="mb-0 flex items-center justify-between p-4">
-                        <div class="flex items-center space-x-2">
-                            <span class="text-lg font-semibold">Code:</span>
-                            <select id="codeFormatSelect" class="px-3 py-1 bg-gray-800 border border-gray-700 rounded text-sm text-gray-100 focus:outline-none focus:ring-2 focus:ring-green-500">
-                                <option value="openqasm3" selected>OpenQASM 3</option>
-                                <option value="quanta">Quanta</option>
-                            </select>
-                        </div>
-                        <div class="flex items-center space-x-4">
-                            <span id="quantaVersionBadge" class="hidden text-xs text-gray-500 font-mono" title="Installed quanta-lang version"></span>
-                            <label id="keepStructureLabel" class="hidden flex items-center space-x-2" title="Preserve gate/def structure in generated QASM">
-                                <input type="checkbox" id="keepStructureCheckbox" class="rounded bg-gray-800 border-gray-700">
-                                <span class="text-sm text-gray-400">Structured QASM</span>
-                            </label>
-                            <button id="saveBtn"
-                                class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition text-gray-100">
-                                <svg id="saveBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
-                            </button>
-                        </div>
+        <!-- Main -->
+        <div class="app-main ide-main">
+            <div id="ideEditorHeader">
+                <div class="ide-tabs-row">
+                    <div id="ideTabs" role="tablist" aria-label="Open editors"></div>
+                    <div class="ide-tabs-actions">
+                        <button id="ideNewFileBtn" class="ide-icon-btn" title="New program (Ctrl+N)">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M12 18v-6"></path><path d="M9 15h6"></path></svg>
+                        </button>
+                        <button id="ideSaveBtnTop" class="ide-icon-btn" title="Save (Ctrl+S)">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
+                        </button>
+                        <button id="ideRunBtnTop" class="ide-btn ide-run-btn" title="Run simulation (Ctrl+Enter)">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                            Run
+                        </button>
                     </div>
+                </div>
 
-                    <div
-                        class="flex-1 border border-gray-800 rounded-lg overflow-hidden bg-black theme-editor-container relative">
+                <div class="ide-editor-toolbar">
+                    <div id="ideBreadcrumbs" class="ide-breadcrumbs">
+                        <span class="ide-crumb">workspace</span>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                        <span class="ide-crumb current" id="ideBreadcrumbFile">untitled.qasm</span>
+                    </div>
+                    <div class="ide-toolbar-group">
+                        <label id="keepStructureLabel" class="hidden flex items-center gap-2 text-xs text-[var(--ide-text-muted)]" title="Preserve gate/def structure in generated QASM">
+                            <input type="checkbox" id="keepStructureCheckbox" class="rounded bg-gray-800 border-gray-700">
+                            <span>Structured QASM</span>
+                        </label>
+                        <select id="codeFormatSelect" class="ide-select" title="Language mode">
+                            <option value="openqasm3" selected>OpenQASM 3</option>
+                            <option value="quanta">Quanta</option>
+                        </select>
+                        <button id="ideDebugBtnTop" class="ide-btn ide-btn-ghost" title="Debug statevector (Quanta)">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"></path><path d="M14.12 3.88 16 2"></path><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"></path><path d="M12 20v-9"></path><path d="M6.53 9C4.6 8.8 3 7.1 3 5"></path><path d="M6 13H2"></path><path d="M3 21c0-2.1 1.7-3.9 3.8-4"></path><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"></path><path d="M22 13h-4"></path><path d="M17.2 17c2.2.1 3.8 1.9 3.8 4"></path></svg>
+                            Debug
+                        </button>
+                        <button id="saveBtn" class="ide-icon-btn" title="Save program">
+                            <svg id="saveBtnIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="editorSection" class="flex gap-0 flex-1 min-h-0">
+                <div id="codeEditorSection" class="flex flex-col min-h-0" style="width: 50%; min-width: 200px;">
+                    <div class="flex-1 theme-editor-container relative" style="border:0;border-radius:0">
                         <div id="syntaxErrorBadge" class="hidden absolute top-2 right-2 z-10 px-2 py-1 text-xs rounded border"></div>
                         <div id="codeEditor" style="width: 100%; height: 100%;"></div>
                     </div>
                 </div>
 
-                <!-- Horizontal Resize Handle -->
-                <div id="horizontalResizeHandle"
-                    class="w-2 bg-gray-800 hover:bg-gray-700 cursor-col-resize transition-colors flex items-center justify-center group">
+                <div id="horizontalResizeHandle" class="w-2 bg-gray-800 hover:bg-gray-700 cursor-col-resize transition-colors flex items-center justify-center group" title="Drag to resize">
                     <div class="h-24 w-1 bg-gray-600 group-hover:bg-gray-500 rounded-full transition-colors"></div>
                 </div>
 
-                <!-- Right Section (tabbed: Circuit Diagram & Output) -->
                 <div id="rightSection" class="flex flex-col min-h-0" style="width: 50%; min-width: 200px;">
                     <div id="rightSectionTabs" class="flex border-b border-gray-800 bg-[#1a1a1a] shrink-0 overflow-x-auto">
                         <button type="button" data-tab="circuit" class="right-tab active px-4 py-2 text-sm font-medium whitespace-nowrap">
@@ -199,60 +445,50 @@
                     </div>
 
                     <div id="rightSectionPanels" class="flex-1 min-h-0 overflow-hidden">
-                        <!-- Circuit Diagram Section -->
+                        <!-- Circuit -->
                         <div id="circuitDiagramSection" class="tab-panel flex flex-col h-full" data-tab-panel="circuit">
                             <div class="mb-0 flex items-center justify-between p-4 shrink-0">
-                                <div class="flex items-center space-x-2">
-                                    <button id="downloadCircuitBtn"
-                                        class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition text-gray-100"
-                                        title="Download Circuit Diagram as PNG">
-                                        <svg id="downloadCircuitBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                                            <polyline points="7 10 12 15 17 10"></polyline>
-                                            <line x1="12" y1="15" x2="12" y2="3"></line>
-                                        </svg>
+                                <div class="flex items-center gap-2">
+                                    <button id="downloadCircuitBtn" class="ide-btn ide-btn-ghost" title="Download circuit diagram as PNG">
+                                        <svg id="downloadCircuitBtnIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                                        Export PNG
+                                    </button>
+                                    <button id="ideRefreshCircuit" class="ide-btn ide-btn-ghost" title="Refresh circuit diagram">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
                                     </button>
                                 </div>
-                                <div id="circuitStatus" class="text-sm text-gray-400">
-                                    Ready
-                                </div>
+                                <div id="circuitStatus" class="text-xs ide-mono text-[var(--ide-text-dim)]">Ready</div>
                             </div>
-
-                            <div id="circuitDiagramContainer"
-                                class="flex-1 border border-gray-800 overflow-auto bg-black mx-0">
-                                <div id="circuitDiagram" class="flex items-center justify-center min-h-full">
+                            <div id="circuitDiagramContainer" class="flex-1 border border-gray-800 overflow-auto bg-black mx-0">
+                                <div id="circuitDiagram" class="flex items-center justify-center min-h-full p-5">
                                     <div class="text-center text-gray-500">
                                         <div id="circuitEmptyIcon" class="text-4xl mb-2 flex items-center justify-center">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                                                 <circle cx="12" cy="12" r="1"></circle>
                                                 <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
                                                 <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
                                             </svg>
                                         </div>
                                         <div class="text-sm">Circuit diagram will appear here</div>
-                                        <div class="text-xs mt-2 text-gray-600">Start typing to see real-time preview</div>
+                                        <div class="text-xs mt-2 text-gray-600">Start typing for a real-time preview</div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Generated QASM Section (Quanta only) -->
+                        <!-- Generated QASM -->
                         <div id="qasmSection" class="tab-panel hidden flex flex-col h-full min-h-0" data-tab-panel="qasm">
                             <div class="mb-0 flex items-center justify-between p-4 shrink-0 gap-2 flex-wrap">
-                                <div class="flex items-center space-x-2">
-                                    <button id="copyQasmBtn" type="button"
-                                        class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm transition text-gray-100"
-                                        title="Copy QASM to clipboard">Copy</button>
-                                    <button id="downloadQasmBtn" type="button"
-                                        class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg text-sm transition text-gray-100"
-                                        title="Download QASM file">Download</button>
+                                <div class="flex items-center gap-2">
+                                    <button id="copyQasmBtn" type="button" class="ide-btn ide-btn-ghost" title="Copy generated QASM">Copy</button>
+                                    <button id="downloadQasmBtn" type="button" class="ide-btn ide-btn-ghost" title="Download generated QASM">Download</button>
                                 </div>
-                                <div class="flex items-center space-x-3">
-                                    <label class="flex items-center space-x-2 text-sm text-gray-400" title="Show flattened vs structured QASM side by side">
+                                <div class="flex items-center gap-3">
+                                    <label class="flex items-center gap-2 text-xs text-[var(--ide-text-muted)]" title="Show flattened vs structured QASM side by side">
                                         <input type="checkbox" id="compareQasmCheckbox" class="rounded bg-gray-800 border-gray-700">
                                         <span>Compare modes</span>
                                     </label>
-                                    <div id="qasmStatus" class="text-sm text-gray-400">Ready</div>
+                                    <div id="qasmStatus" class="text-xs ide-mono text-[var(--ide-text-dim)]">Ready</div>
                                 </div>
                             </div>
                             <div id="compileStatsPanel" class="hidden mx-4 mb-2 shrink-0 text-xs font-mono text-gray-500 flex flex-wrap gap-3 px-1"></div>
@@ -275,21 +511,20 @@
                             </div>
                         </div>
 
-                        <!-- Debug Output Section (Quanta only) -->
+                        <!-- Debug -->
                         <div id="debugSection" class="tab-panel hidden flex flex-col h-full min-h-0 bg-[#1a1a1a] p-4 overflow-hidden" data-tab-panel="debug">
                             <div class="flex items-center justify-between mb-4 shrink-0 gap-2 flex-wrap">
                                 <div class="flex items-center gap-2">
-                                    <button id="debugBtn"
-                                        class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition text-gray-100"
-                                        title="Run statevector debug (Print output)">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                                    <button id="debugBtn" class="ide-btn ide-run-btn" title="Run statevector debug (Print output)">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                                        Run debug
                                     </button>
-                                    <label class="flex items-center space-x-2 text-sm text-gray-400" title="Re-run debug automatically while typing">
+                                    <label class="flex items-center gap-2 text-xs text-[var(--ide-text-muted)]" title="Re-run debug automatically while typing">
                                         <input type="checkbox" id="liveDebugCheckbox" class="rounded bg-gray-800 border-gray-700">
                                         <span>Live debug</span>
                                     </label>
                                 </div>
-                                <div id="debugStatus" class="text-sm text-gray-400">Simulator-only debug</div>
+                                <div id="debugStatus" class="text-xs ide-mono text-[var(--ide-text-dim)]">Simulator-only debug</div>
                             </div>
                             <div class="mb-2 shrink-0">
                                 <details class="text-xs text-gray-500">
@@ -317,78 +552,192 @@
                             </div>
                         </div>
 
-                        <!-- Output Section -->
+                        <!-- Simulation results -->
                         <div id="outputSection" class="tab-panel hidden flex flex-col h-full bg-[#1a1a1a] p-4 theme-output overflow-auto" data-tab-panel="output">
-                            <div class="flex items-center justify-between mb-4 shrink-0">
-                                <div class="flex items-center space-x-4">
-                                    <button id="runBtn"
-                                        class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition text-gray-100"
-                                        title="Run simulation">
-                                        <svg id="runBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                            <div class="flex items-center justify-between mb-2 shrink-0 gap-2 flex-wrap">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <button id="runBtn" class="ide-btn ide-run-btn" title="Run simulation (Ctrl+Enter)">
+                                        <svg id="runBtnIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#ffffff" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                                        Run
                                     </button>
-                                    <label class="flex items-center space-x-2">
-                                        <span class="text-sm text-gray-400">Shots:</span>
-                                        <input type="number" id="shotsInput" value="1024" min="1" max="100000"
-                                            class="w-24 px-3 py-0 bg-gray-800 border border-gray-700 rounded text-sm">
+                                    <label class="flex items-center gap-1.5 text-xs text-[var(--ide-text-muted)]">
+                                        <span>Shots</span>
+                                        <input type="number" id="shotsInput" value="1024" min="1" max="100000" class="ide-select" style="width:78px">
+                                    </label>
+                                    <label class="flex items-center gap-1.5 text-xs text-[var(--ide-text-muted)]">
+                                        <span>Seed</span>
+                                        <input type="number" id="ideSeedInput" placeholder="auto" class="ide-select" style="width:72px">
+                                    </label>
+                                    <select id="ideMethodSelect" class="ide-select" title="Simulation method">
+                                        <option value="automatic">Auto</option>
+                                        <option value="statevector">Statevector</option>
+                                        <option value="density_matrix">Density matrix</option>
+                                        <option value="stabilizer">Stabilizer</option>
+                                        <option value="matrix_product_state">MPS</option>
+                                        <option value="extended_stabilizer">Ext. stabilizer</option>
+                                        <option value="tensor_network">Tensor network</option>
+                                    </select>
+                                    <select id="ideOptimizationSelect" class="ide-select" title="Transpiler optimization level">
+                                        <option value="0">Opt 0</option>
+                                        <option value="1" selected>Opt 1</option>
+                                        <option value="2">Opt 2</option>
+                                        <option value="3">Opt 3</option>
+                                    </select>
+                                    <label class="flex items-center gap-1.5 text-xs text-[var(--ide-text-muted)]" title="Depolarizing + readout noise probability">
+                                        <span>Noise</span>
+                                        <input type="number" id="ideNoiseInput" value="0" min="0" max="0.5" step="0.001" class="ide-select" style="width:70px">
                                     </label>
                                 </div>
-                                <div id="statusIndicator" class="text-sm text-gray-400">
-                                    Ready
+                                <div id="statusIndicator" class="text-xs ide-mono text-[var(--ide-text-dim)]">Ready</div>
+                            </div>
+
+                            <div id="ideRunMetrics" class="ide-metrics hidden"></div>
+
+                            <div id="errorDisplay" class="hidden mb-4 p-4 bg-red-900/30 border border-red-700 rounded-lg">
+                                <div class="font-semibold text-red-400 mb-2">Error</div>
+                                <div id="errorMessage" class="text-sm text-red-300"></div>
+                            </div>
+
+                            <div id="resultsDisplay" class="hidden">
+                                <div class="mb-3 text-xs text-[var(--ide-text-muted)] flex items-center gap-2 flex-wrap">
+                                    <span id="qubitsInfo"></span>
+                                    <span class="opacity-30">|</span>
+                                    <span id="shotsInfo"></span>
+                                    <span id="ideResultBackend" class="ide-chip ml-auto hidden"></span>
+                                </div>
+                                <div class="mb-4">
+                                    <canvas id="histogramCanvas" class="w-full h-48 bg-gray-900 rounded"></canvas>
+                                </div>
+                                <div class="border border-[var(--ide-border)] rounded-lg overflow-hidden">
+                                    <table id="countsTable" class="w-full text-sm">
+                                        <thead class="bg-gray-800 sticky top-0">
+                                            <tr>
+                                                <th class="px-4 py-2 text-left">State</th>
+                                                <th class="px-4 py-2 text-left">Dirac Notation</th>
+                                                <th class="px-4 py-2 text-left">Count</th>
+                                                <th class="px-4 py-2 text-left">Probability</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="countsTableBody" class="text-gray-300"></tbody>
+                                    </table>
                                 </div>
                             </div>
 
-                <!-- Error Display -->
-                <div id="errorDisplay" class="hidden mb-4 p-4 bg-red-900/30 border border-red-700 rounded-lg">
-                    <div class="font-semibold text-red-400 mb-2">Error</div>
-                    <div id="errorMessage" class="text-sm text-red-300"></div>
-                </div>
-
-                <!-- Results Display -->
-                <div id="resultsDisplay" class="hidden">
-                    <div class="mb-4 text-sm text-gray-400">
-                        <span id="qubitsInfo"></span> |
-                        <span id="shotsInfo"></span>
-                    </div>
-
-                    <!-- Histogram -->
-                    <div class="mb-4">
-                        <canvas id="histogramCanvas" class="w-full h-48 bg-gray-900 rounded"></canvas>
-                    </div>
-
-                    <!-- Counts Table -->
-                    <div> <!-- class="max-h-32 overflow-y-auto" -->
-                        <table id="countsTable" class="w-full text-sm">
-                            <thead class="bg-gray-800 sticky top-0">
-                                <tr>
-                                    <th class="px-4 py-2 text-left">State</th>
-                                    <th class="px-4 py-2 text-left">Dirac Notation</th>
-                                    <th class="px-4 py-2 text-left">Count</th>
-                                    <th class="px-4 py-2 text-left">Probability</th>
-                                </tr>
-                            </thead>
-                            <tbody id="countsTableBody" class="text-gray-300">
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Empty State -->
-                <div id="emptyState" class="text-center text-gray-500 py-12">
-                    <div id="emptyStateIcon" class="text-4xl mb-2 flex items-center justify-center">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="1"></circle>
-                            <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
-                            <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
-                        </svg>
-                    </div>
-                    <div>Run a simulation to see results here</div>
-                </div>
+                            <div id="emptyState" class="text-center text-gray-500 py-12">
+                                <div id="emptyStateIcon" class="text-4xl mb-2 flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M3 3v18h18"></path>
+                                        <rect x="7" y="12" width="3" height="6"></rect>
+                                        <rect x="12" y="8" width="3" height="10"></rect>
+                                        <rect x="17" y="5" width="3" height="13"></rect>
+                                    </svg>
+                                </div>
+                                <div class="text-sm">Run the circuit to inspect measurement statistics</div>
+                                <div class="text-xs mt-2 text-gray-600">Results include statevector-derived counts, Dirac notation and circuit metrics.</div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Bottom panel -->
+            <div id="ideBottomPanel" class="collapsed">
+                <div class="ide-panel-head">
+                    <div class="ide-panel-tabs">
+                        <button class="ide-panel-tab active" data-ide-bottom-tab="problems">
+                            Problems <span id="ideProblemCount" class="ide-count-badge">0</span>
+                        </button>
+                        <button class="ide-panel-tab" data-ide-bottom-tab="log">Run log</button>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button id="ideClearProblems" class="ide-icon-btn" title="Clear problems" style="width:24px;height:24px">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                        </button>
+                        <button id="idePanelToggle" class="ide-icon-btn" title="Toggle panel (Ctrl+J)" style="width:24px;height:24px">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="ide-panel-body" data-ide-bottom-body="problems">
+                    <div id="ideProblemsList">
+                        <div class="ide-empty-panel">No problems have been detected in the workspace.</div>
+                    </div>
+                </div>
+                <div class="ide-panel-body" data-ide-bottom-body="log" hidden>
+                    <div id="ideLogList">
+                        <div class="ide-log-line"><span class="t">--:--:--</span><span>Quanta Studio ready. Compile a program to see the run log.</span></div>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
+
+    <!-- Status bar -->
+    <div id="ideStatusBar">
+        <div class="ide-status-group">
+            <button class="ide-status-item accent" id="ideStatusWorkspace" title="Quantum workspace">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 8.1 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+                quanta-workspace
+            </button>
+            <button class="ide-status-item" id="ideStatusProblems" title="Problems">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>
+                <span id="ideStatusProblemText">0</span>
+            </button>
+            <button class="ide-status-item" id="ideStatusAnalyze" title="Analyze circuit metrics">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
+                analyze
+            </button>
+            <button class="ide-status-item" id="ideStatusPanelToggle" title="Toggle bottom panel (Ctrl+J)">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 15h18"></path></svg>
+                panel
+            </button>
+        </div>
+        <div class="ide-status-group">
+            <button class="ide-status-item" id="ideStatusLineCol" title="Cursor position">Ln 1, Col 1</button>
+            <button class="ide-status-item" id="ideStatusSel" title="Selection">0 selected</button>
+            <button class="ide-status-item" id="ideStatusSpaces" title="Indentation">Spaces: 4</button>
+            <button class="ide-status-item" id="ideStatusLang" title="Language mode">OpenQASM 3</button>
+            <button class="ide-status-item" id="ideStatusBackend" title="Simulation backend">AerSimulator</button>
+            <button class="ide-status-item" id="ideStatusShots" title="Shots">1024 shots</button>
+            <button class="ide-status-item" id="ideStatusVersion" title="Version">v1.2.0</button>
+        </div>
+    </div>
+
+    <!-- Overlays -->
+    <div id="idePaletteOverlay" class="ide-overlay" hidden>
+        <div class="ide-palette" role="dialog" aria-modal="true" aria-label="Command palette">
+            <div class="ide-palette-input-wrap">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                <input id="idePaletteInput" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command or search…">
+                <span class="ide-kbd">Esc</span>
+            </div>
+            <div id="idePaletteList" class="ide-palette-list"></div>
+            <div class="ide-palette-foot">
+                <span><span class="ide-kbd">↑↓</span> navigate</span>
+                <span><span class="ide-kbd">Enter</span> run</span>
+                <span><span class="ide-kbd">Esc</span> close</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="ideQuickOpenOverlay" class="ide-overlay" hidden>
+        <div class="ide-palette" role="dialog" aria-modal="true" aria-label="Quick open">
+            <div class="ide-palette-input-wrap">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>
+                <input id="ideQuickOpenInput" type="text" autocomplete="off" spellcheck="false" placeholder="Open a program…">
+                <span class="ide-kbd">Esc</span>
+            </div>
+            <div id="ideQuickOpenList" class="ide-palette-list"></div>
+            <div class="ide-palette-foot">
+                <span>Open tabs, saved programs and examples</span>
+                <span><span class="ide-kbd">Enter</span> open</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="ideToasts" aria-live="polite"></div>
+    <input id="ideFileInput" type="file" accept=".qasm,.qasm3,.qta" class="ide-hidden">
 
     <script src="{{ url_for('static', filename='js/quanta-intellisense.js') }}"></script>
     <script src="{{ url_for('static', filename='js/quanta-doc-template.js') }}"></script>
@@ -397,6 +746,8 @@
     <script src="{{ url_for('static', filename='js/bloch-sphere.js') }}"></script>
     <script src="{{ url_for('static', filename='js/debug-visualizers.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/ide-shell.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/window-controls.js') }}"></script>
 </body>
 
 </html>

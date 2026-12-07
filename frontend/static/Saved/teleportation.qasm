@@ -19,8 +19,9 @@ h q[0];
 measure q[0] -> c[0];
 measure q[1] -> c[1];
 
-// Corrections on q[2] based on classical bits
-if (c[1] == 1) x q[2];
-if (c[0] == 1) z q[2];
+// Corrections on q[2] based on classical bits.
+// Qiskit's importer requires a bare bit or "bit == true"; "bit == 1" is rejected.
+if (c[1]) x q[2];
+if (c[0]) z q[2];
 
 measure q[2] -> c[2];
