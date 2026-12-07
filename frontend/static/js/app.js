@@ -54,7 +54,6 @@ const syntaxErrorBadge = document.getElementById('syntaxErrorBadge');
 const liveDebugCheckbox = document.getElementById('liveDebugCheckbox');
 const compileStatsPanel = document.getElementById('compileStatsPanel');
 const quantaVersionBadge = document.getElementById('quantaVersionBadge');
-const exampleCategory = document.getElementById('exampleCategory');
 const exampleGallery = document.getElementById('exampleGallery');
 const quantaFnCategory = document.getElementById('quantaFnCategory');
 const quantaFnList = document.getElementById('quantaFnList');
@@ -103,7 +102,24 @@ function getFileBaseName(filename) {
 
 function setCurrentOpenFilename(filename) {
     currentOpenFilename = filename || null;
+    syncExplorerActive();
 }
+
+function syncExplorerActive() {
+    document.querySelectorAll('.example-gallery-btn, .example-btn-container').forEach((el) => {
+        const name = el.dataset.file || el.dataset.filename;
+        el.classList.toggle('is-active', !!currentOpenFilename && name === currentOpenFilename);
+    });
+}
+
+const TREE_FOLDER_ICON = '<svg class="ide-tree-glyph is-folder" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 8.1 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>';
+
+function treeFileIcon(kind) {
+    return `<svg class="ide-tree-glyph ${kind}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>`;
+}
+
+// Exposed read-only accessors for the IDE shell
+window.getCurrentOpenFilename = () => currentOpenFilename;
 
 // Load Monaco theme configuration from config.json
 async function loadMonacoThemeConfig() {
@@ -526,29 +542,78 @@ function initQuantaExtras() {
     refreshQuantaFunctionBrowser();
 }
 
+const EXAMPLE_CATEGORY_LABELS = {
+    basics: 'Basics',
+    algorithms: 'Algorithms',
+    debug: 'Debug',
+    arithmetic: 'Arithmetic',
+    advanced: 'Advanced',
+};
+
+let renderExampleGallery = function () {};
+
 function initExampleGallery() {
     if (!exampleGallery) return;
     function render() {
-        const cat = exampleCategory ? exampleCategory.value : 'all';
         const language = codeFormatSelect ? codeFormatSelect.value : 'openqasm3';
-        const items = EXAMPLE_GALLERY.filter(e =>
-            (cat === 'all' || e.category === cat) && e.lang === language
-        );
-        exampleGallery.innerHTML = items.length
-            ? items.map(e =>
-                `<button type="button" class="example-gallery-btn w-full text-left px-2 py-1 rounded hover:bg-gray-800 text-xs text-gray-300" data-file="${e.file}" data-tab="${e.tab || ''}" data-debug="${e.debug ? '1' : ''}">${e.label}</button>`
-            ).join('')
-            : '<div class="text-xs text-gray-500 px-2">No examples for this language/category</div>';
-        exampleGallery.querySelectorAll('.example-gallery-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                loadExampleIntoEditor(btn.dataset.file, {
-                    tab: btn.dataset.tab || undefined,
-                    runDebug: btn.dataset.debug === '1',
-                });
-            });
+        const items = EXAMPLE_GALLERY.filter(e => e.lang === language);
+        exampleGallery.innerHTML = '';
+        if (!items.length) {
+            exampleGallery.innerHTML = '<div class="ide-tree-empty">No examples for this language</div>';
+            return;
+        }
+        const order = ['basics', 'algorithms', 'debug', 'arithmetic', 'advanced'];
+        const groups = new Map();
+        items.forEach((item) => {
+            if (!groups.has(item.category)) groups.set(item.category, []);
+            groups.get(item.category).push(item);
         });
+        [...groups.keys()].sort((a, b) => {
+            const ia = order.indexOf(a);
+            const ib = order.indexOf(b);
+            return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
+        }).forEach((category) => {
+            const folder = document.createElement('div');
+            folder.className = 'ide-tree-folder';
+            folder.dataset.open = 'true';
+
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'ide-tree-row ide-tree-folder-row';
+            row.innerHTML = `<span class="ide-tree-twistie"></span>${TREE_FOLDER_ICON}<span class="ide-tree-label"></span>`;
+            row.querySelector('.ide-tree-label').textContent = EXAMPLE_CATEGORY_LABELS[category] || category;
+            row.addEventListener('click', () => {
+                folder.dataset.open = folder.dataset.open === 'true' ? 'false' : 'true';
+            });
+
+            const children = document.createElement('div');
+            children.className = 'ide-tree-children';
+            groups.get(category).forEach((item) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'ide-tree-row example-gallery-btn';
+                button.dataset.file = item.file;
+                if (item.tab) button.dataset.tab = item.tab;
+                button.dataset.debug = item.debug ? '1' : '';
+                const kind = item.lang === 'quanta' ? 'is-qta' : 'is-qasm';
+                button.innerHTML = `<span class="ide-tree-twistie is-spacer"></span>${treeFileIcon(kind)}<span class="ide-tree-label"></span>`;
+                button.querySelector('.ide-tree-label').textContent = item.label;
+                button.addEventListener('click', () => {
+                    loadExampleIntoEditor(item.file, {
+                        tab: item.tab || undefined,
+                        runDebug: !!item.debug,
+                    });
+                });
+                children.appendChild(button);
+            });
+
+            folder.appendChild(row);
+            folder.appendChild(children);
+            exampleGallery.appendChild(folder);
+        });
+        syncExplorerActive();
     }
-    if (exampleCategory) exampleCategory.addEventListener('change', render);
+    renderExampleGallery = render;
     if (codeFormatSelect) codeFormatSelect.addEventListener('change', render);
     render();
 }
@@ -570,6 +635,9 @@ async function loadExampleIntoEditor(filename, options = {}) {
     setCurrentOpenFilename(filename);
     updateQuantaUI();
     updateCircuitDiagram();
+    window.dispatchEvent(new CustomEvent('ide:file-loaded', {
+        detail: { filename, code, language: lang }
+    }));
 
     if (options.tab) switchRightTab(options.tab);
     if (options.runDebug && lang === 'quanta') {
@@ -954,8 +1022,8 @@ function updateResizeOnWindowResize() {
     }
 }
 
-const SIDEBAR_COLLAPSED_ICON = 'M19 9l-7 7-7-7';
-const SIDEBAR_EXPANDED_ICON = 'M5 15l7-7 7 7';
+const SIDEBAR_COLLAPSED_ICON = 'M9 6l6 6-6 6';
+const SIDEBAR_EXPANDED_ICON = 'M6 9l6 6 6-6';
 
 function setSidebarSectionCollapsed(contentEl, toggleIcon, collapsed) {
     if (!contentEl) return;
@@ -1001,6 +1069,28 @@ function loadSidebarSectionStates() {
         document.getElementById('examplesContent'),
         'examplesCollapsed'
     );
+
+    document.getElementById('ideExplorerCollapseAll')?.addEventListener('click', () => {
+        [
+            ['examplesToggle', 'examplesContent', 'examplesCollapsed'],
+            ['savedToggle', 'savedExamples', 'savedCollapsed'],
+            ['functionsToggle', 'functionsContent', 'functionsCollapsed'],
+        ].forEach(([buttonId, contentId, storageKey]) => {
+            const content = document.getElementById(contentId);
+            const button = document.getElementById(buttonId);
+            if (!content || content.classList.contains('hidden')) return;
+            setSidebarSectionCollapsed(content, button?.querySelector('path'), true);
+            localStorage.setItem(storageKey, 'true');
+        });
+        document.querySelectorAll('#exampleGallery .ide-tree-folder').forEach((folder) => {
+            folder.dataset.open = 'false';
+        });
+    });
+
+    document.getElementById('ideExplorerRefresh')?.addEventListener('click', () => {
+        loadSavedFiles();
+        renderExampleGallery();
+    });
 }
 
 async function loadSavedFiles() {
@@ -1014,38 +1104,33 @@ async function loadSavedFiles() {
             savedExamples.innerHTML = '';
             
             if (data.files.length === 0) {
-                savedExamples.innerHTML = '<div class="text-xs text-gray-500 px-3 py-2">No saved files</div>';
+                savedExamples.innerHTML = '<div class="ide-tree-empty">No saved programs</div>';
                 return;
             }
-            
-            // Get current theme for button styling
-            const currentTheme = localStorage.getItem('theme') || 'dark';
-            const isDark = currentTheme === 'dark';
-            const strokeColor = isDark ? '#ffffff' : '#000000';
-            
+
+            const strokeColor = 'currentColor';
+
             data.files.forEach(file => {
-                // Create container with group class for hover effects
+                const kind = file.filename.toLowerCase().endsWith('.qta') ? 'is-qta' : 'is-qasm';
                 const container = document.createElement('div');
-                container.className = `example-btn-container group relative w-full rounded transition mb-2 ${isDark ? 'bg-gray-800 hover:bg-gray-700' : 'bg-gray-200 hover:bg-gray-300'}`;
-                
-                // Create main button
+                container.className = 'example-btn-container';
+                container.dataset.filename = file.filename;
+
                 const button = document.createElement('button');
-                button.className = `w-full text-left px-3 py-2 text-sm flex items-center justify-between ${isDark ? 'text-gray-100' : 'text-gray-900'}`;
+                button.type = 'button';
                 button.setAttribute('data-example', file.filename);
-                
-                // File name span
+                button.innerHTML = `<span class="ide-tree-twistie is-spacer"></span>${treeFileIcon(kind)}`;
+
                 const nameSpan = document.createElement('span');
-                nameSpan.className = 'flex-1 truncate';
+                nameSpan.className = 'ide-tree-label';
                 nameSpan.textContent = file.filename;
                 nameSpan.setAttribute('data-filename', file.filename);
-                
-                // Actions container (only visible on hover)
+
                 const actionsDiv = document.createElement('div');
-                actionsDiv.className = 'flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity';
+                actionsDiv.className = 'ide-tree-row-actions';
                 
-                // Edit name button
                 const editBtn = document.createElement('button');
-                editBtn.className = `p-1 rounded transition ${isDark ? 'hover:bg-gray-600' : 'hover:bg-gray-400'}`;
+                editBtn.type = 'button';
                 editBtn.setAttribute('data-action', 'edit');
                 editBtn.setAttribute('data-filename', file.filename);
                 editBtn.title = 'Edit name';
@@ -1057,7 +1142,7 @@ async function loadSavedFiles() {
                 
                 // Download button
                 const downloadBtn = document.createElement('button');
-                downloadBtn.className = `p-1 rounded transition ${isDark ? 'hover:bg-gray-600' : 'hover:bg-gray-400'}`;
+                downloadBtn.type = 'button';
                 downloadBtn.setAttribute('data-action', 'download');
                 downloadBtn.setAttribute('data-filename', file.filename);
                 downloadBtn.title = 'Download';
@@ -1069,7 +1154,7 @@ async function loadSavedFiles() {
                 
                 // Delete button
                 const deleteBtn = document.createElement('button');
-                deleteBtn.className = `p-1 rounded transition ${isDark ? 'hover:bg-red-600' : 'hover:bg-red-400'}`;
+                deleteBtn.type = 'button';
                 deleteBtn.setAttribute('data-action', 'delete');
                 deleteBtn.setAttribute('data-filename', file.filename);
                 deleteBtn.title = 'Delete';
@@ -1084,9 +1169,7 @@ async function loadSavedFiles() {
                 actionsDiv.appendChild(downloadBtn);
                 actionsDiv.appendChild(deleteBtn);
                 
-                // Add name and actions to button
                 button.appendChild(nameSpan);
-                button.appendChild(actionsDiv);
                 
                 // Main button click handler (loads file)
                 button.addEventListener('click', async () => {
@@ -1120,19 +1203,23 @@ async function loadSavedFiles() {
                         setCurrentOpenFilename(file.filename);
                         updateCircuitDiagram();
                         updateQuantaUI();
+                        window.dispatchEvent(new CustomEvent('ide:file-loaded', {
+                            detail: { filename: file.filename, code, language: detectedLanguage }
+                        }));
                     }
                 });
                 
-                // Add button to container
                 container.appendChild(button);
+                container.appendChild(actionsDiv);
                 savedExamples.appendChild(container);
             });
+            syncExplorerActive();
         } else {
-            savedExamples.innerHTML = '<div class="text-xs text-red-400 px-3 py-2">Error loading saved files</div>';
+            savedExamples.innerHTML = '<div class="ide-tree-empty">Could not load saved programs</div>';
         }
     } catch (error) {
         console.error('Error loading saved files:', error);
-        savedExamples.innerHTML = '<div class="text-xs text-red-400 px-3 py-2">Error loading saved files</div>';
+        savedExamples.innerHTML = '<div class="ide-tree-empty">Could not load saved programs</div>';
     }
 }
 
@@ -1386,8 +1473,12 @@ function setupEventListeners() {
 
                             monaco.editor.setModelLanguage(monacoEditor.getModel(), detectedLanguage);
                             monacoEditor.updateOptions({ theme: detectedTheme });
-                            monacoEditor.setValue(normalizeLineEndings(event.target.result));
+                            const droppedCode = normalizeLineEndings(event.target.result);
+                            monacoEditor.setValue(droppedCode);
                             setCurrentOpenFilename(file.name);
+                            window.dispatchEvent(new CustomEvent('ide:file-loaded', {
+                                detail: { filename: file.name, code: droppedCode, language: detectedLanguage }
+                            }));
                         }
                         updateCircuitDiagram();
                         updateQuantaUI();
@@ -1667,37 +1758,43 @@ async function saveFile() {
         return;
     }
     
-    const extensionHint = language === 'quanta' ? 'without .qta extension' : 'without .qasm extension';
-    const defaultName = currentOpenFilename ? getFileBaseName(currentOpenFilename) : '';
-    const filename = prompt(`Enter a filename for your circuit (${extensionHint}):`, defaultName);
-    
-    if (!filename || !filename.trim()) {
-        return; // User cancelled or entered empty name
-    }
-    
-    let finalFilename = filename.trim();
-    
-    // Check if file exists
-    try {
-        const checkResponse = await fetch('/check-file-exists', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ filename: finalFilename })
-        });
-        
-        const checkData = await checkResponse.json();
-        
-        if (checkData.exists) {
-            const overwrite = confirm(`File "${finalFilename}${fileExtension}" already exists. Do you want to overwrite it?`);
-            if (!overwrite) {
-                return; // User cancelled overwrite
-            }
+    let finalFilename;
+    if (currentOpenFilename) {
+        // Re-save the active document without prompting.
+        finalFilename = getFileBaseName(currentOpenFilename);
+    } else {
+        const extensionHint = language === 'quanta' ? 'without .qta extension' : 'without .qasm extension';
+        const defaultName = '';
+        const filename = prompt(`Enter a filename for your circuit (${extensionHint}):`, defaultName);
+
+        if (!filename || !filename.trim()) {
+            return; // User cancelled or entered empty name
         }
-    } catch (error) {
-        console.error('Error checking file existence:', error);
-        // Continue anyway
+
+        finalFilename = filename.trim();
+
+        // Check if file exists
+        try {
+            const checkResponse = await fetch('/check-file-exists', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ filename: finalFilename })
+            });
+
+            const checkData = await checkResponse.json();
+
+            if (checkData.exists) {
+                const overwrite = confirm(`File "${finalFilename}${fileExtension}" already exists. Do you want to overwrite it?`);
+                if (!overwrite) {
+                    return; // User cancelled overwrite
+                }
+            }
+        } catch (error) {
+            console.error('Error checking file existence:', error);
+            // Continue anyway
+        }
     }
     
     // Save the file
@@ -1725,16 +1822,27 @@ async function saveFile() {
                 ? finalFilename
                 : `${finalFilename}${fileExtension}`;
             setCurrentOpenFilename(savedName);
-            alert(data.message || 'File saved successfully!');
+            window.dispatchEvent(new CustomEvent('ide:file-saved', {
+                detail: { filename: savedName, language }
+            }));
+            if (typeof window.ideToast === 'function') {
+                window.ideToast(data.message || `Saved ${savedName}`, 'success');
+            } else {
+                alert(data.message || 'File saved successfully!');
+            }
             if (savedExamples && !savedExamples.classList.contains('hidden')) {
                 loadSavedFiles();
             }
         } else {
-            alert(`Error saving file: ${data.error || 'Unknown error'}`);
+            const message = `Error saving file: ${data.error || 'Unknown error'}`;
+            if (typeof window.ideToast === 'function') window.ideToast(message, 'error');
+            else alert(message);
         }
     } catch (error) {
         console.error('Error saving file:', error);
-        alert(`Error saving file: ${error.message}`);
+        const message = `Error saving file: ${error.message}`;
+        if (typeof window.ideToast === 'function') window.ideToast(message, 'error');
+        else alert(message);
     } finally {
         saveBtn.disabled = false;
         saveBtn.innerHTML = `<svg id="saveBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${themeConfig[localStorage.getItem('theme') || 'dark'].btnIcon.stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>`;
@@ -1750,11 +1858,20 @@ async function saveFile() {
 
 async function runSimulation() {
     const code = normalizeLineEndings(monacoEditor ? monacoEditor.getValue() : '').trim();
-    const shots = parseInt(shotsInput.value) || 1024;
-    
+    const shots = parseInt(shotsInput ? shotsInput.value : 1024) || 1024;
+
     // Get current language from selector
     const language = codeFormatSelect ? codeFormatSelect.value : 'openqasm3';
-    
+
+    const seedInput = document.getElementById('ideSeedInput');
+    const methodSelect = document.getElementById('ideMethodSelect');
+    const optimizationSelect = document.getElementById('ideOptimizationSelect');
+    const noiseInput = document.getElementById('ideNoiseInput');
+    const rawSeed = seedInput ? seedInput.value.trim() : '';
+    const method = methodSelect ? methodSelect.value : 'automatic';
+    const optimizationLevel = optimizationSelect ? parseInt(optimizationSelect.value) : 1;
+    const noiseLevel = noiseInput ? parseFloat(noiseInput.value) : 0;
+
     if (!code) {
         const langName = language === 'quanta' ? 'Quanta' : 'OpenQASM 3';
         showError(`Please enter some ${langName} code`);
@@ -1770,7 +1887,12 @@ async function runSimulation() {
     switchRightTab('output');
     hideError();
     hideResults();
-    
+    window.dispatchEvent(new CustomEvent('ide:run-start'));
+
+    if (typeof window.ideLog === 'function') {
+        window.ideLog(`Run started · ${shots} shots · ${method} · opt ${optimizationLevel}${noiseLevel > 0 ? ` · noise ${noiseLevel}` : ''}`, 'info');
+    }
+
     try {
         const response = await fetch('/compile', {
             method: 'POST',
@@ -1780,7 +1902,11 @@ async function runSimulation() {
             body: JSON.stringify({
                 code: code,
                 shots: shots,
-                language: language
+                language: language,
+                seed: rawSeed === '' ? null : rawSeed,
+                method: method,
+                optimization_level: optimizationLevel,
+                noise_level: noiseLevel
             })
         });
         
@@ -1790,15 +1916,25 @@ async function runSimulation() {
             displayResults(data);
         } else {
             showError(data.error || 'Unknown error occurred');
+            if (typeof window.ideLog === 'function') {
+                window.ideLog(data.error || 'Compilation failed', 'error');
+            }
         }
     } catch (error) {
         showError(`Network error: ${error.message}`);
+        if (typeof window.ideLog === 'function') {
+            window.ideLog(`Network error: ${error.message}`, 'error');
+        }
     } finally {
         if (runBtn) {
             runBtn.disabled = false;
             runBtn.innerHTML = `<svg id="runBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${themeConfig[localStorage.getItem('theme') || 'dark'].btnIcon.stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>`;
         }
-        statusIndicator.textContent = 'Ready';
+        if (errorDisplay && !errorDisplay.classList.contains('hidden')) {
+            statusIndicator.textContent = 'Error';
+        } else if (!resultsDisplay || resultsDisplay.classList.contains('hidden')) {
+            statusIndicator.textContent = 'Ready';
+        }
     }
 }
 
@@ -1819,6 +1955,22 @@ function displayResults(data) {
     
     // Populate table
     populateCountsTable(counts, shots);
+    if (statusIndicator) {
+        statusIndicator.textContent = `Success · ${qubits}q · ${shots} shots`;
+    }
+
+    // Feed the IDE shell (metrics, inspector, run log, status bar)
+    window.dispatchEvent(new CustomEvent('ide:simulation-result', { detail: data }));
+    if (typeof window.ideLog === 'function') {
+        const backend = data.backend || {};
+        const metrics = data.metrics || {};
+        window.ideLog(
+            `Run complete · ${qubits} qubit${qubits === 1 ? '' : 's'} · ${shots} shots` +
+            (metrics.depth !== undefined ? ` · depth ${metrics.depth}` : '') +
+            (backend.noise_level ? ` · noise ${backend.noise_level}` : ''),
+            'success'
+        );
+    }
 }
 
 function drawHistogram(counts) {
@@ -1925,6 +2077,9 @@ function showError(message) {
     errorDisplay.classList.remove('hidden');
     emptyState.classList.add('hidden');
     switchRightTab('output');
+    window.dispatchEvent(new CustomEvent('ide:problem', {
+        detail: { message: String(message || 'Unknown error'), source: 'simulation' }
+    }));
 }
 
 function hideError() {
@@ -2641,7 +2796,7 @@ function applyCircuitPageTheme(theme) {
 
     ['sidebarToggleDesktop', 'sidebarToggleMobile'].forEach((id) => {
         const btn = document.getElementById(id);
-        if (btn) {
+        if (btn && !btn.classList.contains('ide-activity-btn')) {
             btn.className = btn.className.replace(/hover:bg-gray-800|hover:bg-gray-200/g, isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200');
         }
     });
@@ -2650,10 +2805,12 @@ function applyCircuitPageTheme(theme) {
 function applyTheme(theme) {
     const config = themeConfig[theme];
     const isDark = theme === 'dark';
-    const shellClass = document.body.classList.contains('app-shell') ? ' app-shell' : '';
+    const preservedClasses = [...document.body.classList]
+        .filter(c => c === 'app-shell' || c === 'ide-shell' || c.startsWith('ide-'))
+        .join(' ');
     
     // Update body
-    document.body.className = `${config.body.bg} ${config.body.text} min-h-screen${shellClass}`;
+    document.body.className = `${config.body.bg} ${config.body.text} min-h-screen ${preservedClasses}`.trim();
     document.body.classList.remove('light-mode', 'dark-mode');
     document.body.classList.add(isDark ? 'dark-mode' : 'light-mode');
     document.body.setAttribute('data-theme', theme);
@@ -2662,7 +2819,8 @@ function applyTheme(theme) {
     // Update top bar
     const topBar = document.getElementById('topBar') || document.querySelector('div.bg-\\[\\#1a1a1a\\], div.bg-white');
     if (topBar) {
-        topBar.className = `${config.topBar.bg} border-b ${config.topBar.border} px-2 py-2`;
+        const topBarClasses = [...topBar.classList].filter(c => c.startsWith('ide-')).join(' ');
+        topBar.className = `${topBarClasses} ${config.topBar.bg} border-b ${config.topBar.border} px-2 py-2`.trim();
         
         // Update top bar headings
         const topBarHeadings = topBar.querySelectorAll('h1');

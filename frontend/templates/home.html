@@ -4,241 +4,295 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quantum Programming IDE - Home</title>
+    <title>Quanta Studio - Home</title>
+    <meta name="application-name" content="Quanta Studio">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <script src="{{ url_for('static', filename='js/tailwind.min.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ide.css') }}">
 </head>
 
-<body class="bg-[#0f0f0f] text-gray-100 app-shell" data-theme="dark">
-    <div id="topBar" class="bg-[#1a1a1a] border-b border-gray-800 px-2 py-2">
-        <div class="flex items-center justify-between">
-            <div class="flex items-center space-x-4">
-                <button id="sidebarToggleDesktop" class="hidden md:block p-0 hover:bg-gray-800 rounded-lg transition" title="Toggle sidebar">
-                    <svg id="sidebarToggleDesktopIcon" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
-                    </svg>
-                </button>
-                <div id="logoIcon" class="text-2xl font-bold text-green-400">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="1"></circle>
-                        <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
-                        <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
-                    </svg>
-                </div>
-                <h1 class="text-xl font-semibold">Quantum Programming IDE</h1>
-                <span class="text-xs text-gray-500 font-mono hidden lg:inline">v1.1.6 · quanta-lang 0.1.16+</span>
+<body class="bg-[#0f0f0f] text-gray-100 app-shell ide-shell ide-home" data-theme="dark">
+    <!-- ================================================================
+         Title bar
+         ================================================================ -->
+    <div id="topBar" class="bg-[#1a1a1a] border-b border-gray-800 px-2 py-2 ide-titlebar">
+        <div class="ide-titlebar-left">
+            <div id="logoIcon" class="ide-brand-mark">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
+                    <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
+                </svg>
             </div>
-            <div class="flex items-center space-x-2">
-                <button id="sidebarToggleMobile" class="md:hidden p-2 hover:bg-gray-800 rounded-lg transition" title="Menu">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+            <div class="ide-brand">
+                <div class="ide-brand-text">
+                    <span class="ide-brand-name">Quanta<span>Studio</span></span>
+                    <span class="ide-brand-sub">Professional Quantum IDE</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="ide-titlebar-center">
+            <a href="/compiler" class="ide-search-trigger" title="Open the compiler and command palette">
+                <span class="ide-search-trigger-left">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+                    <span>Open a program or start a new circuit…</span>
+                </span>
+                <span class="ide-kbd">Ctrl K</span>
+            </a>
+        </div>
+
+        <div class="ide-titlebar-right">
+            <span class="ide-version-badge">v1.2.0</span>
+            <button id="themeToggle" class="ide-icon-btn" title="Toggle theme">
+                <span id="themeIcon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
                     </svg>
+                </span>
+            </button>
+            <div id="ideWindowControls" class="ide-window-controls" role="group" aria-label="Window controls">
+                <button id="ideWindowMinimize" class="ide-window-btn" title="Minimize" aria-label="Minimize">
+                    <svg viewBox="0 0 10 10"><path d="M0 5.5h10"></path></svg>
                 </button>
-                <button id="themeToggle" class="px-2 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">
-                    <span id="themeIcon">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-                        </svg>
-                    </span>
+                <button id="ideWindowMaximize" class="ide-window-btn" title="Maximize" aria-label="Maximize">
+                    <svg class="ide-window-icon-max" viewBox="0 0 10 10"><rect x="0.5" y="0.5" width="9" height="9"></rect></svg>
+                    <svg class="ide-window-icon-restore" viewBox="0 0 10 10"><rect x="0.5" y="2.5" width="7" height="7"></rect><path d="M2.5 2.5V0.5h7v7h-2"></path></svg>
+                </button>
+                <button id="ideWindowClose" class="ide-window-btn ide-window-close" title="Close" aria-label="Close">
+                    <svg viewBox="0 0 10 10"><path d="M0.5 0.5l9 9M9.5 0.5l-9 9"></path></svg>
                 </button>
             </div>
         </div>
     </div>
 
-    <div id="appLayout">
-        <div id="sidebar" class="w-64 bg-[#1a1a1a] border-r border-gray-800 p-2 transition-all duration-300 overflow-y-auto h-full min-h-0">
-            <h2 class="text-sm font-semibold text-gray-300 mb-4 px-2">Menu</h2>
-            <nav class="space-y-2 mb-6">
-                <a href="/home" class="nav-item active w-full text-left px-4 py-2 rounded-lg bg-gray-800 flex items-center space-x-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                    </svg>
-                    <span>Home</span>
-                </a>
-                <a href="/compiler" class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition flex items-center space-x-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path>
-                    </svg>
-                    <span>Compiler</span>
-                </a>
-                <a href="/circuit" class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition flex items-center space-x-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
-                        <line x1="8" y1="21" x2="16" y2="21"></line>
-                        <line x1="12" y1="17" x2="12" y2="21"></line>
-                    </svg>
-                    <span>Circuit Builder</span>
-                </a>
-            </nav>
-
-            <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide px-2 mb-2">Quick tour</h3>
-            <div class="space-y-1 px-1">
-                <a href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="block px-3 py-1.5 rounded text-xs text-gray-300 hover:bg-gray-800 hover:text-green-400 transition">★ Start here</a>
-                <a href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="block px-3 py-1.5 rounded text-xs text-gray-300 hover:bg-gray-800 hover:text-green-400 transition">Debug visualizers</a>
-                <a href="/compiler?example=bloch_sphere.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="block px-3 py-1.5 rounded text-xs text-gray-300 hover:bg-gray-800 hover:text-green-400 transition">Bloch sphere</a>
-                <a href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output" class="block px-3 py-1.5 rounded text-xs text-gray-300 hover:bg-gray-800 hover:text-green-400 transition">Bell (OpenQASM)</a>
-                <a href="/circuit" class="block px-3 py-1.5 rounded text-xs text-gray-300 hover:bg-gray-800 hover:text-green-400 transition">Visual builder</a>
-            </div>
+    <!-- ================================================================
+         Workspace
+         ================================================================ -->
+    <div id="appLayout" class="ide-layout">
+        <div id="ideActivityBar">
+            <button id="sidebarToggleDesktop" class="ide-activity-btn" title="Toggle sidebar (Ctrl+B)" aria-label="Toggle sidebar">
+                <svg id="sidebarToggleDesktopIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
+                </svg>
+            </button>
+            <a class="ide-activity-btn active" href="/home" title="Home">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+            </a>
+            <a class="ide-activity-btn" href="/compiler" title="Compiler">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg>
+            </a>
+            <a class="ide-activity-btn" href="/circuit" title="Circuit Builder">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            </a>
+            <div class="ide-activity-spacer"></div>
+            <a class="ide-activity-btn" href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" title="Feature tour">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
+            </a>
+            <button id="sidebarToggleMobile" class="ide-activity-btn" title="Toggle sidebar" aria-label="Toggle sidebar">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
         </div>
 
-        <main id="homeMain" class="app-main min-w-0">
-            <div class="home-hero-glow px-4 py-10 max-w-5xl mx-auto">
-                <!-- Hero -->
-                <section class="text-center mb-12">
-                    <p class="text-sm text-emerald-500/80 font-medium mb-2 tracking-wide uppercase">OpenQASM 3 + Quanta</p>
-                    <h2 class="text-3xl sm:text-4xl font-bold mb-4 text-gray-100">Compile, simulate &amp; debug quantum programs</h2>
-                    <p class="text-base sm:text-lg text-gray-400 mb-8 max-w-2xl mx-auto leading-relaxed">
-                        Monaco editor, live circuit diagrams, shot-based simulation, statevector debug with interactive visualizers, and a drag-and-drop circuit builder — all in one IDE.
+        <aside id="sidebar" class="ide-sidebar">
+            <div class="ide-sidebar-header">
+                <div class="ide-sidebar-title">Quanta Studio</div>
+                <span class="ide-sidebar-subtitle">Workspace</span>
+            </div>
+
+            <div class="ide-sidebar-panel">
+                <div class="ide-panel-heading">Navigate</div>
+                <nav>
+                    <a href="/home" class="nav-item active">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                        <span>Home</span>
+                    </a>
+                    <a href="/compiler" class="nav-item">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg>
+                        <span>Compiler</span>
+                    </a>
+                    <a href="/circuit" class="nav-item">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                        <span>Circuit Builder</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="ide-sidebar-panel">
+                <div class="ide-panel-heading">Quick start</div>
+                <div class="ide-quick-links">
+                    <a href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">★ Start here</a>
+                    <a href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output">Bell state · OpenQASM</a>
+                    <a href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">Debug visualizers</a>
+                    <a href="/compiler?example=bloch_sphere.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">Bloch sphere</a>
+                    <a href="/compiler?example=structured_qasm.qta&amp;lang=quanta&amp;tab=qasm">Structured QASM</a>
+                    <a href="/circuit">Visual circuit builder</a>
+                </div>
+            </div>
+
+            <div class="ide-sidebar-panel">
+                <div class="ide-panel-heading">Environment</div>
+                <div class="ide-env-list">
+                    <div><span>Languages</span><b>OpenQASM 3 · Quanta</b></div>
+                    <div><span>Backend</span><b>AerSimulator</b></div>
+                    <div><span>Methods</span><b>7 available</b></div>
+                    <div><span>Examples</span><b>19 built in</b></div>
+                    <div><span>Version</span><b>1.2.0</b></div>
+                </div>
+            </div>
+        </aside>
+
+        <main id="homeMain" class="app-main ide-home-main">
+            <section class="ide-hero">
+                <div class="ide-hero-copy">
+                    <p class="ide-eyebrow">Quanta Studio · Quantum development environment</p>
+                    <h2>Compile, simulate and debug quantum programs — end to end.</h2>
+                    <p class="ide-hero-lead">
+                        A Monaco editor for OpenQASM 3 and Quanta, live circuit diagrams, reproducible Aer simulation,
+                        statevector debug visualizers and a drag-and-drop circuit builder, all inside one workspace.
                     </p>
-                    <div class="flex flex-wrap justify-center gap-3">
-                        <a href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1"
-                            class="px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg font-semibold transition text-white shadow-lg shadow-green-900/20">
-                            Start feature tour
-                        </a>
-                        <a href="/compiler" class="theme-secondary-btn px-6 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition border border-gray-700">
+                    <div class="ide-hero-actions">
+                        <a href="/compiler" class="ide-btn ide-btn-primary">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
                             Open compiler
                         </a>
-                        <a href="/circuit" class="theme-secondary-btn px-6 py-3 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition border border-gray-700">
+                        <a href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="ide-btn">
+                            Start feature tour
+                        </a>
+                        <a href="/circuit" class="ide-btn">
                             Circuit builder
                         </a>
                     </div>
-                </section>
+                </div>
+                <div class="ide-hero-stats">
+                    <div><b>2</b><span>languages</span></div>
+                    <div><b>7</b><span>Aer methods</span></div>
+                    <div><b>19</b><span>examples</span></div>
+                    <div><b>100k</b><span>max shots</span></div>
+                </div>
+            </section>
 
-                <!-- Three paths -->
-                <section class="grid md:grid-cols-3 gap-4 mb-12">
-                    <a href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output"
-                        class="home-path-card theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-5 block hover:border-emerald-700/50 transition">
-                        <p class="text-xs text-emerald-500 font-medium mb-1">Path 1</p>
-                        <h3 class="text-lg font-semibold mb-2">Write OpenQASM 3</h3>
-                        <p class="theme-feature-text text-sm text-gray-400">Edit .qasm code, preview circuits, run Aer simulation, view histograms in Dirac notation.</p>
-                        <p class="text-xs text-green-400 mt-3">Try bell.qasm →</p>
+            <section class="ide-launch-grid" aria-label="Start a session">
+                <a href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output" class="ide-launch-card">
+                    <span class="ide-card-kicker">OpenQASM 3</span>
+                    <h3>Write a quantum program</h3>
+                    <p>Edit .qasm code with live circuit preview, diagnostics and shot-based simulation.</p>
+                    <span class="ide-card-link">Try bell.qasm →</span>
+                </a>
+                <a href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="ide-launch-card">
+                    <span class="ide-card-kicker">Quanta</span>
+                    <h3>Debug a Quanta program</h3>
+                    <p>High-level gates, Print formats, Bloch spheres and density heatmaps with live debug.</p>
+                    <span class="ide-card-link">Try debug_formats.qta →</span>
+                </a>
+                <a href="/circuit" class="ide-launch-card">
+                    <span class="ide-card-kicker">Visual</span>
+                    <h3>Build a circuit</h3>
+                    <p>Drag gates, apply Bell / GHZ / QFT templates and generate QASM as you go.</p>
+                    <span class="ide-card-link">Open circuit builder →</span>
+                </a>
+            </section>
+
+            <section class="ide-home-section">
+                <div class="ide-section-heading">
+                    <h3>Capabilities</h3>
+                    <span>Everything is local — no cloud account required.</span>
+                </div>
+                <div class="ide-cap-grid">
+                    <div class="ide-cap-card"><h4>Dual-language editor</h4><p>Syntax highlighting, error squiggles, IntelliSense and <code>///</code> doc templates.</p></div>
+                    <div class="ide-cap-card"><h4>Reproducible simulation</h4><p>Seed, Aer method, optimization level and depolarizing/readout noise controls.</p></div>
+                    <div class="ide-cap-card"><h4>Circuit diagrams</h4><p>Live preview, PNG export and structured QASM for Quanta gate definitions.</p></div>
+                    <div class="ide-cap-card"><h4>Debug visualizers</h4><p>Probability bars, Bloch sphere, density heatmap and circuit trace.</p></div>
+                    <div class="ide-cap-card"><h4>Circuit metrics</h4><p>Depth, size, gate breakdown and two-/three-qubit gate counts for every run.</p></div>
+                    <div class="ide-cap-card"><h4>Workspace flow</h4><p>Editor tabs, command palette, quick open, problems panel and run log.</p></div>
+                </div>
+            </section>
+
+            <section class="ide-home-section">
+                <div class="ide-section-heading">
+                    <h3>Feature tour</h3>
+                    <span>Open the compiler with a curated example loaded.</span>
+                </div>
+                <div class="ide-tour-grid">
+                    <a href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output" class="ide-tour-card">
+                        <span>Simulate</span><b>Bell state</b><p>bell.qasm · Bell Quanta.qta — ~50/50 on |00⟩|11⟩</p>
                     </a>
-                    <a href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1"
-                        class="home-path-card theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-5 block hover:border-emerald-700/50 transition">
-                        <p class="text-xs text-emerald-500 font-medium mb-1">Path 2</p>
-                        <h3 class="text-lg font-semibold mb-2">Quanta + debug</h3>
-                        <p class="theme-feature-text text-sm text-gray-400">High-level gates, Print() formats, Bloch spheres, density heatmaps, compile-to-QASM.</p>
-                        <p class="text-xs text-green-400 mt-3">Try debug_formats.qta →</p>
+                    <a href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="ide-tour-card">
+                        <span>Debug</span><b>All Print formats</b><p>Hover underlined output; click to pin panels.</p>
                     </a>
-                    <a href="/circuit"
-                        class="home-path-card theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-5 block hover:border-emerald-700/50 transition">
-                        <p class="text-xs text-emerald-500 font-medium mb-1">Path 3</p>
-                        <h3 class="text-lg font-semibold mb-2">Visual builder</h3>
-                        <p class="theme-feature-text text-sm text-gray-400">Drag gates, use Bell/GHZ/QFT templates, generate QASM live, simulate from the canvas.</p>
-                        <p class="text-xs text-green-400 mt-3">Open circuit builder →</p>
+                    <a href="/compiler?example=bloch_sphere.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="ide-tour-card">
+                        <span>Debug</span><b>Bloch sphere</b><p>Hover preview → pin a draggable 3D sphere.</p>
                     </a>
-                </section>
+                    <a href="/compiler?example=doc_gate.qta&amp;lang=quanta" class="ide-tour-card">
+                        <span>IntelliSense</span><b>/// documentation</b><p>Hover gates, browse functions and autocomplete.</p>
+                    </a>
+                    <a href="/compiler?example=structured_qasm.qta&amp;lang=quanta&amp;tab=qasm" class="ide-tour-card">
+                        <span>Compile</span><b>Structured QASM</b><p>Compare flat vs structured output and compile stats.</p>
+                    </a>
+                    <a href="/compiler?example=openqasm3_features.qasm&amp;lang=openqasm3" class="ide-tour-card">
+                        <span>OpenQASM 3</span><b>Advanced syntax</b><p>Parameters, aliases, while/if and gate modifiers.</p>
+                    </a>
+                    <a href="/compiler?example=grover.qta&amp;lang=quanta" class="ide-tour-card">
+                        <span>Algorithms</span><b>Grover &amp; QFT</b><p>High-level Quanta algorithm gates.</p>
+                    </a>
+                    <a href="/compiler?example=teleportation.qasm&amp;lang=openqasm3" class="ide-tour-card">
+                        <span>OpenQASM 3</span><b>Teleportation</b><p>Bell measurement plus classical corrections.</p>
+                    </a>
+                </div>
+            </section>
 
-                <!-- Capabilities -->
-                <section class="mb-12">
-                    <h3 class="text-xl font-semibold mb-4 px-1">Capabilities</h3>
-                    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        <div class="theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4">
-                            <h4 class="font-medium text-emerald-400 mb-1">Dual-language editor</h4>
-                            <p class="theme-feature-text text-xs text-gray-400">Syntax highlighting, error squiggles, IntelliSense, <code>///</code> doc templates.</p>
-                        </div>
-                        <div class="theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4">
-                            <h4 class="font-medium text-emerald-400 mb-1">Simulation</h4>
-                            <p class="theme-feature-text text-xs text-gray-400">Configurable shots, histogram + counts table. <kbd class="theme-kbd bg-gray-800 px-1 rounded">Ctrl+Enter</kbd></p>
-                        </div>
-                        <div class="theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4">
-                            <h4 class="font-medium text-emerald-400 mb-1">Circuit diagrams</h4>
-                            <p class="theme-feature-text text-xs text-gray-400">Live preview, PNG export, structured QASM for Quanta gate defs.</p>
-                        </div>
-                        <div class="theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4">
-                            <h4 class="font-medium text-emerald-400 mb-1">Debug visualizers</h4>
-                            <p class="theme-feature-text text-xs text-gray-400">Prob bars, Bloch sphere, density heatmap, circuit trace. <kbd class="theme-kbd bg-gray-800 px-1 rounded">Ctrl+Shift+Enter</kbd></p>
-                        </div>
-                        <div class="theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4">
-                            <h4 class="font-medium text-emerald-400 mb-1">Generated QASM</h4>
-                            <p class="theme-feature-text text-xs text-gray-400">Flat vs structured output, side-by-side compare, compile stats.</p>
-                        </div>
-                        <div class="theme-feature-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4">
-                            <h4 class="font-medium text-emerald-400 mb-1">File management</h4>
-                            <p class="theme-feature-text text-xs text-gray-400">Save, rename, download .qasm / .qta files; 19 built-in examples.</p>
-                        </div>
-                    </div>
-                </section>
+            <section class="ide-ref-grid">
+                <div class="ide-ref-card">
+                    <h3>Keyboard workflow</h3>
+                    <ul>
+                        <li><kbd>Ctrl+Enter</kbd> Run simulation</li>
+                        <li><kbd>Ctrl+Shift+Enter</kbd> Quanta debug</li>
+                        <li><kbd>Ctrl+Shift+P</kbd> Command palette</li>
+                        <li><kbd>Ctrl+P</kbd> Quick open</li>
+                        <li><kbd>Ctrl+B</kbd> Toggle sidebar</li>
+                        <li><kbd>Ctrl+J</kbd> Toggle bottom panel</li>
+                    </ul>
+                </div>
+                <div class="ide-ref-card">
+                    <h3>Workspace tips</h3>
+                    <ul>
+                        <li>Save a program once and <kbd>Ctrl+S</kbd> re-saves it directly.</li>
+                        <li>Use the Quantum Lab panel to set seed, method, optimization and noise.</li>
+                        <li>Click <b>Analyze circuit</b> for metrics without running a simulation.</li>
+                        <li>Drag a .qasm or .qta file onto the compiler to open it in a new tab.</li>
+                    </ul>
+                </div>
+            </section>
 
-                <!-- Feature tour cards -->
-                <section class="mb-12">
-                    <h3 class="text-xl font-semibold mb-1 px-1">Feature tour</h3>
-                    <p class="theme-muted-text text-sm text-gray-500 mb-4 px-1">Click a card to open the compiler with that example loaded.</p>
-                    <div class="grid sm:grid-cols-2 gap-3">
-                        <a href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">Simulate</span>
-                            <p class="font-medium mt-1">Bell state</p>
-                            <p class="text-xs text-gray-500 mt-1">bell.qasm · Bell Quanta.qta — ~50/50 on |00⟩|11⟩</p>
-                        </a>
-                        <a href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">Debug</span>
-                            <p class="font-medium mt-1">All Print formats</p>
-                            <p class="text-xs text-gray-500 mt-1">Hover underlined output; click to pin panels</p>
-                        </a>
-                        <a href="/compiler?example=bloch_sphere.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">Debug</span>
-                            <p class="font-medium mt-1">Bloch sphere</p>
-                            <p class="text-xs text-gray-500 mt-1">Hover preview → pin draggable 3D sphere</p>
-                        </a>
-                        <a href="/compiler?example=doc_gate.qta&amp;lang=quanta" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">IntelliSense</span>
-                            <p class="font-medium mt-1">/// documentation</p>
-                            <p class="text-xs text-gray-500 mt-1">Hover gates, Functions sidebar, autocomplete</p>
-                        </a>
-                        <a href="/compiler?example=structured_qasm.qta&amp;lang=quanta&amp;tab=qasm" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">Compile</span>
-                            <p class="font-medium mt-1">Structured QASM</p>
-                            <p class="text-xs text-gray-500 mt-1">Compare flat vs structured; compile stats</p>
-                        </a>
-                        <a href="/compiler?example=openqasm3_features.qasm&amp;lang=openqasm3" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">OpenQASM 3</span>
-                            <p class="font-medium mt-1">Advanced syntax</p>
-                            <p class="text-xs text-gray-500 mt-1">Parameters, aliases, while/if, gate modifiers</p>
-                        </a>
-                        <a href="/compiler?example=grover.qta&amp;lang=quanta" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">Algorithms</span>
-                            <p class="font-medium mt-1">Grover &amp; QFT</p>
-                            <p class="text-xs text-gray-500 mt-1">High-level Quanta algorithm gates</p>
-                        </a>
-                        <a href="/compiler?example=teleportation.qasm&amp;lang=openqasm3" class="home-tour-card theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-4 block">
-                            <span class="text-[10px] uppercase tracking-wide text-gray-500">OpenQASM 3</span>
-                            <p class="font-medium mt-1">Teleportation</p>
-                            <p class="text-xs text-gray-500 mt-1">Bell measurement + classical corrections</p>
-                        </a>
-                    </div>
-                </section>
-
-                <!-- Reference -->
-                <section class="grid md:grid-cols-2 gap-4 mb-10">
-                    <div class="theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-5">
-                        <h3 class="font-semibold mb-3">Shortcuts</h3>
-                        <ul class="theme-quickstart-text text-sm text-gray-300 space-y-2">
-                            <li><kbd class="theme-kbd bg-gray-800 px-2 py-0.5 rounded text-xs">Ctrl+Enter</kbd> Run simulation</li>
-                            <li><kbd class="theme-kbd bg-gray-800 px-2 py-0.5 rounded text-xs">Ctrl+Shift+Enter</kbd> Quanta debug</li>
-                            <li><kbd class="theme-kbd bg-gray-800 px-2 py-0.5 rounded text-xs">///</kbd> above <code>func</code> / <code>gate</code> → doc template</li>
-                            <li>Toggle <strong>Live debug</strong> in Debug tab for auto-refresh</li>
-                        </ul>
-                    </div>
-                    <div class="theme-quickstart-card bg-[#1a1a1a] border border-gray-800 rounded-lg p-5">
-                        <h3 class="font-semibold mb-3">Compiler tabs</h3>
-                        <ul class="theme-quickstart-text text-sm text-gray-300 space-y-2">
-                            <li><strong class="text-gray-200">Circuit</strong> — live diagram, PNG download</li>
-                            <li><strong class="text-gray-200">Generated QASM</strong> — Quanta compile output</li>
-                            <li><strong class="text-gray-200">Debug</strong> — statevector Print + visualizers</li>
-                            <li><strong class="text-gray-200">Simulation</strong> — shot histograms &amp; counts</li>
-                        </ul>
-                    </div>
-                </section>
-
-                <p class="text-center text-xs text-gray-600 pb-8">
-                    19 examples in <code class="text-gray-500">frontend/static/Saved/</code> · sidebar <strong class="text-gray-500">Examples</strong> gallery in compiler
-                </p>
-            </div>
+            <p class="ide-home-footer">
+                19 examples in <code>frontend/static/Saved/</code> · Quanta Studio v1.2.0
+            </p>
         </main>
     </div>
 
+    <!-- ================================================================
+         Status bar
+         ================================================================ -->
+    <div id="ideStatusBar">
+        <div class="ide-status-group">
+            <span class="ide-status-item accent">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 8.1 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"></path></svg>
+                quanta-workspace
+            </span>
+            <span class="ide-status-item">Home</span>
+            <span class="ide-status-item">19 examples</span>
+            <span class="ide-status-item">2 languages</span>
+        </div>
+        <div class="ide-status-group">
+            <span class="ide-status-item">AerSimulator</span>
+            <span class="ide-status-item">OpenQASM 3 · Quanta</span>
+            <span class="ide-status-item">v1.2.0</span>
+        </div>
+    </div>
+
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/window-controls.js') }}"></script>
 </body>
 
 </html>

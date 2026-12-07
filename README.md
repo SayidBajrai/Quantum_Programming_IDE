@@ -35,6 +35,9 @@ This project implements a full-stack quantum computing development environment t
 - **Interactive Circuit Visualization**: Multi-color circuit diagrams matching code syntax highlighting (blue for measure, cyan for gates, yellow for functions)
 - **Resizable Panels**: Adjustable code editor and circuit diagram sections with persistent layout preferences
 - **Tabbed Results Panel**: Right-side tabbed interface for Circuit Diagram / Generated QASM and Simulation Results, with Run controls in the output tab
+- **Professional IDE Shell**: A unified Quanta Studio workspace across Home, Compiler and Circuit Builder — title bar and menus, activity bar, explorer/search/quantum/reference/settings panels, editor tabs, command palette, quick open, problems and run-log panels, and a global status bar
+- **Reproducible Simulation**: Optional integer seed, selectable Aer method, transpiler optimization level (0–3), and a depolarizing + readout noise model for NISQ-style studies
+- **Circuit Metrics Inspector**: Qubit/classical counts, depth, size, gate breakdown, two-/three-qubit gate counts, and parameter counts for the active program
 - **Dirac Notation Display**: Quantum state representation in standard bra-ket notation (|000⟩, |001⟩, etc.)
 
 ## Architecture
@@ -71,7 +74,8 @@ Quantum_Programming_IDE/
 │   │   └── circuit.html      # Circuit builder interface
 │   └── static/
 │       ├── css/
-│       │   └── styles.css     # Custom styling and theme definitions
+│       │   ├── styles.css     # Custom styling and theme definitions
+│       │   └── ide.css        # IDE shell, activity bar, panels and palette styling
 │       ├── js/
 │       │   ├── app.js         # Frontend application logic
 │       │   ├── circuit-builder.js # Circuit builder drag-and-drop functionality
@@ -843,6 +847,16 @@ For questions, technical issues, collaboration inquiries, or research partnershi
 
 ## Version History
 
+- **v1.2.0** (2026-12-07): Professional IDE workspace and reproducible simulation
+
+  - New **Quanta Studio** IDE shell: title bar and menus, activity bar, explorer/search/quantum/reference/settings panels, editor tabs, command palette, quick open, problems and run-log panels, and a global status bar
+  - Unified workspace chrome on **Home** (dashboard, quick start, environment panel, feature tour) and **Circuit Builder** (compact gate palette, live status bar, one-click run)
+  - Keyboard-first workflow: Ctrl+Shift+P command palette, Ctrl+P quick open, Ctrl+Enter run, Ctrl+Shift+Enter debug, Ctrl+S save, Ctrl+B sidebar, Ctrl+J panel, F5 run, F1 shortcuts
+  - Simulation controls for **seed**, **Aer method**, **transpiler optimization level**, and **depolarizing/readout noise**; run metadata is returned by the API and shown in the status bar
+  - Circuit metrics inspector and per-run metric cards (depth, size, gate breakdown, two-/three-qubit gates, measurements, parameters)
+  - New /analyze endpoint for metrics without simulation; drag-and-drop and local file open now create editor tabs
+  - Direct re-save of the active document, toast notifications, unsaved-change markers, and theme-safe IDE classes
+
 - **v1.1.6** (2026-06-07): Full Quanta 0.1.16 IDE integration batch
 
   - Structured debug API with linked visualizers for `:prob`, `:summary`, `:circuit`, `:density`, `:amplitudes`, `:sym`, and fidelity
@@ -954,5 +968,5 @@ For questions, technical issues, collaboration inquiries, or research partnershi
 
 ---
 
-**Version**: 1.1.6
-**Last Updated**: 2026-06-07
+**Version**: 1.2.0
+**Last Updated**: 2026-12-07

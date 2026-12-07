@@ -21,3 +21,7 @@ Print(f"Entangled: {q}")
 
 int sum = add(3, 5)
 Print(f"classical add: {sum}")
+
+// Measure so the Run button also returns counts.
+bit[2] c
+Measure(q, c)

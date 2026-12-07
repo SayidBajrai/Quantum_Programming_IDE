@@ -3,6 +3,8 @@ Flask entry point for OpenQASM 3 Web Compiler & Simulator
 """
 from flask import Flask, render_template, request, jsonify, Response, redirect, url_for, send_file
 from compiler.executor import compile_and_simulate
+from compiler.parser import parse_qasm
+from compiler.simulator import SUPPORTED_METHODS, describe_circuit
 from utils.errors import CompilationError, SimulationError
 import traceback
 import io
@@ -887,6 +889,17 @@ def quanta_version_endpoint():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+@app.route('/window-control', methods=['POST'])
+def window_control_endpoint():
+    """Minimise / maximise / close the desktop app window (local requests only)."""
+    if request.remote_addr not in ('127.0.0.1', '::1'):
+        return jsonify({"success": False, "supported": False, "error": "Forbidden"}), 403
+    from utils.window_control import control_window
+
+    data = request.get_json(silent=True) or {}
+    return jsonify(control_window(str(data.get('action', '')), str(data.get('title', ''))))
+
+
 @app.route('/compile-stats', methods=['POST'])
 def compile_stats_endpoint():
     """Return QASM compile statistics for Quanta source."""
@@ -933,6 +946,37 @@ def function_docs_endpoint():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+@app.route('/analyze', methods=['POST'])
+def analyze_endpoint():
+    """
+    Analyze a quantum program and return circuit metrics without simulating.
+
+    JSON: {"code": "...", "language": "openqasm3" | "quanta"}
+    """
+    try:
+        data = request.get_json() or {}
+        code = data.get('code', '')
+        language = data.get('language', 'openqasm3')
+
+        if not code.strip():
+            return jsonify({"success": False, "error": "No code provided"}), 400
+        if language not in ('openqasm3', 'quanta'):
+            return jsonify({"success": False, "error": f"Invalid language: {language}"}), 400
+
+        circuit = parse_qasm(code, language=language)
+        if circuit is None:
+            return jsonify({
+                "success": False,
+                "error": "Parser not available. Install qiskit-qasm3-import."
+            }), 400
+
+        return jsonify({"success": True, "metrics": describe_circuit(circuit)})
+    except CompilationError as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
 @app.route('/compile', methods=['POST'])
 def compile():
     """
@@ -962,8 +1006,15 @@ def compile():
             }), 400
         
         code = data.get('code', '')
-        shots = data.get('shots', 1024)
+        try:
+            shots = max(1, min(100000, int(data.get('shots', 1024))))
+        except (TypeError, ValueError):
+            shots = 1024
         language = data.get('language', 'openqasm3')  # Default to OpenQASM 3
+        seed = data.get('seed')
+        method = data.get('method', 'automatic')
+        optimization_level = data.get('optimization_level', 1)
+        noise_level = data.get('noise_level', 0.0)
         
         # Validate language
         if language not in ['openqasm3', 'quanta']:
@@ -978,8 +1029,43 @@ def compile():
                 "error": "No code provided"
             }), 400
         
+        if seed in ('', 'null'):
+            seed = None
+        if seed is not None:
+            try:
+                seed = int(seed)
+            except (TypeError, ValueError):
+                return jsonify({
+                    "success": False,
+                    "error": "Seed must be an integer"
+                }), 400
+
+        if method not in SUPPORTED_METHODS:
+            return jsonify({
+                "success": False,
+                "error": f"Invalid simulation method: {method}"
+            }), 400
+
+        try:
+            optimization_level = max(0, min(3, int(optimization_level)))
+        except (TypeError, ValueError):
+            optimization_level = 1
+
+        try:
+            noise_level = max(0.0, min(0.5, float(noise_level)))
+        except (TypeError, ValueError):
+            noise_level = 0.0
+
         # Compile and simulate
-        result = compile_and_simulate(code, shots, language=language)
+        result = compile_and_simulate(
+            code,
+            shots,
+            language=language,
+            seed=seed,
+            method=method,
+            optimization_level=optimization_level,
+            noise_level=noise_level,
+        )
         
         return jsonify({
             "success": True,
