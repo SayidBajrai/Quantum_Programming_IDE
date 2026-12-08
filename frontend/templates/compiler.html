@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ide.css') }}">
     <!-- Monaco Editor -->
-    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+    <script src="/static/vendor/monaco/vs/loader.js"></script>
 </head>
 
 <body class="bg-[#151515] text-gray-100 app-shell ide-shell dark-mode" data-theme="dark">
@@ -239,10 +239,97 @@
                         <label for="ideNoiseInputSide">Noise model (depolarizing p)</label>
                         <input id="ideNoiseInputSide" type="number" min="0" max="0.5" step="0.001" value="0">
                     </div>
+                    <div class="ide-field">
+                        <label for="ideT1Input">T1 (µs, optional)</label>
+                        <input id="ideT1Input" type="number" min="0" step="1" placeholder="e.g. 50">
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideT2Input">T2 (µs, optional)</label>
+                        <input id="ideT2Input" type="number" min="0" step="1" placeholder="e.g. 30">
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideOneQubitError">1Q error override</label>
+                        <input id="ideOneQubitError" type="number" min="0" max="0.5" step="0.001" placeholder="use p">
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideTwoQubitError">2Q error override</label>
+                        <input id="ideTwoQubitError" type="number" min="0" max="0.5" step="0.001" placeholder="use 3p">
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideReadoutError">Readout error</label>
+                        <input id="ideReadoutError" type="number" min="0" max="0.5" step="0.001" placeholder="use p">
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideFakeBackend">Fake backend noise</label>
+                        <select id="ideFakeBackend"><option value="">(none)</option></select>
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideHardwareBackend">Backend</label>
+                        <select id="ideHardwareBackend"><option value="aer">Aer (local)</option></select>
+                    </div>
+                    <label class="flex items-center gap-2 text-xs mb-2" style="color:var(--ide-text-muted)">
+                        <input type="checkbox" id="ideMitigateReadout"> Readout-error mitigation
+                    </label>
+                    <label class="flex items-center gap-2 text-xs mb-2" style="color:var(--ide-text-muted)">
+                        <input type="checkbox" id="ideZne"> Zero-noise extrapolation
+                    </label>
+                    <label class="flex items-center gap-2 text-xs mb-2" style="color:var(--ide-text-muted)">
+                        <input type="checkbox" id="ideCompareIdeal"> Ideal vs noisy comparison
+                    </label>
                     <button id="ideAnalyzeBtn" class="ide-btn" style="width:100%;justify-content:center">
                         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>
                         Analyze circuit
                     </button>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head">
+                        <span class="ide-section-title">Parameters</span>
+                        <button type="button" id="ideRefreshParamsBtn" class="ide-btn ide-btn-ghost" style="padding:2px 8px;font-size:11px">Refresh</button>
+                    </div>
+                    <div id="ideParamPanel" class="space-y-2">
+                        <div class="text-xs text-[var(--ide-text-dim)]">Open a parameterized example (e.g. vqe_h2.qasm).</div>
+                    </div>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Expectation / VQE</span></div>
+                    <div class="flex gap-1 flex-wrap mb-2">
+                        <button type="button" class="ide-btn ide-btn-ghost" data-ham-demo="h2" style="font-size:11px;padding:2px 8px">H₂</button>
+                        <button type="button" class="ide-btn ide-btn-ghost" data-ham-demo="ising" style="font-size:11px;padding:2px 8px">Ising</button>
+                        <button type="button" class="ide-btn ide-btn-ghost" data-ham-demo="maxcut" style="font-size:11px;padding:2px 8px">MaxCut</button>
+                    </div>
+                    <div class="ide-field">
+                        <label for="ideHamiltonian">Hamiltonian (JSON or string)</label>
+                        <textarea id="ideHamiltonian" rows="3" class="ide-select" style="width:100%;font-size:11px;font-family:var(--ide-mono,monospace)" placeholder='[{"pauli":"ZZ","coeff":1}]'></textarea>
+                    </div>
+                    <div class="flex gap-1 flex-wrap mb-2">
+                        <button type="button" id="ideExpectBtn" class="ide-btn" style="font-size:11px;padding:4px 8px">⟨H⟩</button>
+                        <button type="button" id="ideSweepBtn" class="ide-btn" style="font-size:11px;padding:4px 8px">Sweep</button>
+                        <select id="ideOptMethod" class="ide-select" style="font-size:11px">
+                            <option value="COBYLA">COBYLA</option>
+                            <option value="SPSA">SPSA</option>
+                        </select>
+                        <button type="button" id="ideOptimizeBtn" class="ide-btn" style="font-size:11px;padding:4px 8px">Optimize</button>
+                    </div>
+                    <canvas id="ideSweepCanvas" class="w-full rounded" style="height:140px;background:#151515"></canvas>
+                    <div id="ideVariationalOut" class="text-xs mt-2 ide-mono" style="color:var(--ide-text-muted)"></div>
+                    <div id="ideOptHistory" class="mt-1 max-h-28 overflow-auto"></div>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Step debugger</span></div>
+                    <input id="ideStepSlider" type="range" min="0" max="0" value="0" style="width:100%">
+                    <div id="ideStepLabel" class="text-xs mb-1" style="color:var(--ide-text-dim)">Step 0</div>
+                    <button type="button" id="ideStepRunBtn" class="ide-btn" style="width:100%;justify-content:center;font-size:12px;margin-bottom:8px">Step through</button>
+                    <canvas id="ideQSphereCanvas" class="w-full rounded mb-2" style="height:180px;background:#0f0f0f"></canvas>
+                    <pre id="ideStepDebugOut" class="text-xs ide-mono overflow-auto max-h-40" style="color:var(--ide-text-muted);white-space:pre-wrap"></pre>
+                </div>
+                <div class="ide-section">
+                    <div class="ide-section-head"><span class="ide-section-title">Transpile preview</span></div>
+                    <div class="ide-field">
+                        <label for="ideCouplingMap">Coupling map</label>
+                        <select id="ideCouplingMap" class="ide-select"><option value="fully_connected">fully_connected</option></select>
+                    </div>
+                    <button type="button" id="ideTranspileBtn" class="ide-btn" style="width:100%;justify-content:center;font-size:12px">Compare transpile</button>
+                    <pre id="ideTranspileOut" class="text-xs ide-mono overflow-auto max-h-48 mt-2" style="color:var(--ide-text-muted);white-space:pre-wrap"></pre>
                 </div>
                 <div class="ide-section">
                     <div class="ide-section-head"><span class="ide-section-title">Circuit metrics</span></div>
@@ -697,7 +784,7 @@ bit[2] c;'>2-qubit registers</button>
             <button class="ide-status-item" id="ideStatusLang" title="Language mode">OpenQASM 3</button>
             <button class="ide-status-item" id="ideStatusBackend" title="Simulation backend">AerSimulator</button>
             <button class="ide-status-item" id="ideStatusShots" title="Shots">1024 shots</button>
-            <button class="ide-status-item" id="ideStatusVersion" title="Version">v1.2.1</button>
+            <button class="ide-status-item" id="ideStatusVersion" title="Version">v1.3.0</button>
         </div>
     </div>
 
@@ -744,6 +831,7 @@ bit[2] c;'>2-qubit registers</button>
     <script src="{{ url_for('static', filename='js/debug-visualizers.js') }}"></script>
     <script src="{{ url_for('static', filename='js/circuit-viewport.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/research-lab.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ide-shell.js') }}"></script>
     <script src="{{ url_for('static', filename='js/window-controls.js') }}"></script>
 </body>

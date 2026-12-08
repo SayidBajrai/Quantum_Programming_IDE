@@ -162,19 +162,33 @@ def circuit_diagram():
                     "error": "OpenQASM 3 parser not available. Please install qiskit-qasm3-import."
                 }), 400
             
-            # Always try to bind parameters if present, else just draw circuit.
+            # Bind explicit parameters when provided; otherwise use π/2 only for
+            # diagram rendering (never for simulation — see /compile).
             import math
             try:
+                request_params = data.get('parameters') or {}
                 if circuit.parameters:
-                    parameter_binds = {param: math.pi / 2.0 for param in circuit.parameters}
-                    circuit_bound = circuit.assign_parameters(parameter_binds)
+                    from compiler.variational import bind_parameters
+                    if request_params:
+                        circuit_bound = bind_parameters(circuit, request_params, require_all=False)
+                        if circuit_bound.parameters:
+                            circuit_bound = circuit_bound.assign_parameters(
+                                {p: math.pi / 2.0 for p in circuit_bound.parameters}
+                            )
+                    else:
+                        circuit_bound = circuit.assign_parameters(
+                            {param: math.pi / 2.0 for param in circuit.parameters}
+                        )
                     text_diagram = str(circuit_bound.draw(output='text', fold=-1))
+                    free = [str(getattr(p, 'name', p)) for p in circuit.parameters]
                 else:
                     text_diagram = str(circuit.draw(output='text', fold=-1))
+                    free = []
                 return jsonify({
                     "success": True,
                     "text": text_diagram,
-                    "format": "text"
+                    "format": "text",
+                    "free_parameters": free,
                 })
             except Exception as e:
                 return jsonify({
@@ -1008,119 +1022,317 @@ def analyze_endpoint():
         return jsonify({"success": False, "error": str(e)}), 500
 
 
+def _parse_run_options(data):
+    """Shared option parsing for /compile and related endpoints."""
+    from compiler.limits import clamp_shots
+
+    code = data.get('code', '')
+    shots = clamp_shots(data.get('shots', 1024))
+    language = data.get('language', 'openqasm3')
+    seed = data.get('seed')
+    method = data.get('method', 'automatic')
+    optimization_level = data.get('optimization_level', 1)
+    noise_level = data.get('noise_level', 0.0)
+    parameters = data.get('parameters') or {}
+    noise_options = data.get('noise_options') or {}
+    mitigate_readout = bool(data.get('mitigate_readout', False))
+    zne = bool(data.get('zne', False))
+    compare_ideal = bool(data.get('compare_ideal', False))
+    hardware_backend = data.get('hardware_backend') or data.get('backend') or 'aer'
+
+    if language not in ['openqasm3', 'quanta']:
+        raise ValueError(f"Invalid language: {language}. Must be 'openqasm3' or 'quanta'")
+    if not code:
+        raise ValueError("No code provided")
+    if seed in ('', 'null'):
+        seed = None
+    if seed is not None:
+        seed = int(seed)
+    if method not in SUPPORTED_METHODS:
+        raise ValueError(f"Invalid simulation method: {method}")
+    try:
+        optimization_level = max(0, min(3, int(optimization_level)))
+    except (TypeError, ValueError):
+        optimization_level = 1
+    try:
+        noise_level = max(0.0, min(0.5, float(noise_level)))
+    except (TypeError, ValueError):
+        noise_level = 0.0
+    # Coerce parameter values to float
+    coerced = {}
+    for k, v in (parameters or {}).items():
+        try:
+            coerced[str(k)] = float(v)
+        except (TypeError, ValueError):
+            continue
+    return {
+        "code": code,
+        "shots": shots,
+        "language": language,
+        "seed": seed,
+        "method": method,
+        "optimization_level": optimization_level,
+        "noise_level": noise_level,
+        "parameters": coerced,
+        "noise_options": noise_options,
+        "mitigate_readout": mitigate_readout,
+        "zne": zne,
+        "compare_ideal": compare_ideal,
+        "hardware_backend": hardware_backend,
+    }
+
+
 @app.route('/compile', methods=['POST'])
 def compile():
-    """
-    Compile and simulate quantum code (OpenQASM 3 or Quanta)
-    
-    Expected JSON:
-    {
-        "code": "...",
-        "shots": 1024,
-        "language": "openqasm3"  // optional, defaults to "openqasm3"
-    }
-    
-    Returns:
-    {
-        "success": true,
-        "qubits": 3,
-        "shots": 1024,
-        "counts": {"000": 512, "111": 512}
-    }
-    """
+    """Compile and simulate quantum code (OpenQASM 3 or Quanta)."""
     try:
         data = request.get_json()
         if not data:
-            return jsonify({
-                "success": False,
-                "error": "No JSON data provided"
-            }), 400
-        
-        code = data.get('code', '')
-        try:
-            shots = max(1, min(100000, int(data.get('shots', 1024))))
-        except (TypeError, ValueError):
-            shots = 1024
-        language = data.get('language', 'openqasm3')  # Default to OpenQASM 3
-        seed = data.get('seed')
-        method = data.get('method', 'automatic')
-        optimization_level = data.get('optimization_level', 1)
-        noise_level = data.get('noise_level', 0.0)
-        
-        # Validate language
-        if language not in ['openqasm3', 'quanta']:
-            return jsonify({
-                "success": False,
-                "error": f"Invalid language: {language}. Must be 'openqasm3' or 'quanta'"
-            }), 400
-        
-        if not code:
-            return jsonify({
-                "success": False,
-                "error": "No code provided"
-            }), 400
-        
-        if seed in ('', 'null'):
-            seed = None
-        if seed is not None:
-            try:
-                seed = int(seed)
-            except (TypeError, ValueError):
-                return jsonify({
-                    "success": False,
-                    "error": "Seed must be an integer"
-                }), 400
-
-        if method not in SUPPORTED_METHODS:
-            return jsonify({
-                "success": False,
-                "error": f"Invalid simulation method: {method}"
-            }), 400
+            return jsonify({"success": False, "error": "No JSON data provided"}), 400
 
         try:
-            optimization_level = max(0, min(3, int(optimization_level)))
-        except (TypeError, ValueError):
-            optimization_level = 1
+            opts = _parse_run_options(data)
+        except ValueError as e:
+            return jsonify({"success": False, "error": str(e)}), 400
+        except (TypeError,) as e:
+            return jsonify({"success": False, "error": str(e)}), 400
+
+        from compiler.worker import run_in_worker
+        from compiler.limits import ResourceLimitError
 
         try:
-            noise_level = max(0.0, min(0.5, float(noise_level)))
-        except (TypeError, ValueError):
-            noise_level = 0.0
+            result = run_in_worker(
+                "compile_and_simulate",
+                kwargs={
+                    "code": opts["code"],
+                    "shots": opts["shots"],
+                    "language": opts["language"],
+                    "seed": opts["seed"],
+                    "method": opts["method"],
+                    "optimization_level": opts["optimization_level"],
+                    "noise_level": opts["noise_level"],
+                    "parameters": opts["parameters"],
+                    "noise_options": opts["noise_options"],
+                    "mitigate_readout": opts["mitigate_readout"],
+                    "zne": opts["zne"],
+                    "compare_ideal": opts["compare_ideal"],
+                    "hardware_backend": opts["hardware_backend"],
+                },
+            )
+        except ResourceLimitError as e:
+            return jsonify({
+                "success": False,
+                "error": str(e),
+                "code": getattr(e, "code", "resource_limit"),
+            }), 413
 
-        # Compile and simulate
-        result = compile_and_simulate(
-            code,
-            shots,
-            language=language,
-            seed=seed,
-            method=method,
-            optimization_level=optimization_level,
-            noise_level=noise_level,
-        )
-        
-        return jsonify({
-            "success": True,
-            **result
-        })
-        
+        return jsonify({"success": True, **result})
+
     except CompilationError as e:
-        return jsonify({
-            "success": False,
-            "error": f"Compilation error: {str(e)}"
-        }), 400
-        
+        return jsonify({"success": False, "error": f"Compilation error: {str(e)}"}), 400
     except SimulationError as e:
-        return jsonify({
-            "success": False,
-            "error": f"Simulation error: {str(e)}"
-        }), 500
-        
+        return jsonify({"success": False, "error": f"Simulation error: {str(e)}"}), 500
     except Exception as e:
         return jsonify({
             "success": False,
             "error": f"Unexpected error: {str(e)}",
-            "traceback": traceback.format_exc()
+            "traceback": traceback.format_exc(),
         }), 500
 
+
+@app.route('/variational', methods=['POST'])
+def variational():
+    """Parameter listing, expectation, sweep, or optimize."""
+    try:
+        data = request.get_json() or {}
+        code = data.get('code', '')
+        if not code:
+            return jsonify({"success": False, "error": "No code provided"}), 400
+        language = data.get('language', 'openqasm3')
+        action = data.get('action', 'expect')
+        from compiler.worker import run_in_worker
+        from compiler.limits import ResourceLimitError
+
+        try:
+            result = run_in_worker(
+                "run_variational",
+                kwargs={
+                    "code": code,
+                    "language": language,
+                    "action": action,
+                    "parameters": data.get('parameters') or {},
+                    "hamiltonian": data.get('hamiltonian'),
+                    "sweep": data.get('sweep'),
+                    "optimize": data.get('optimize'),
+                    "shots": data.get('shots', 1024),
+                    "seed": data.get('seed'),
+                    "method": data.get('method', 'automatic'),
+                    "optimization_level": data.get('optimization_level', 1),
+                    "noise_level": data.get('noise_level', 0.0),
+                    "noise_options": data.get('noise_options') or {},
+                },
+            )
+        except ResourceLimitError as e:
+            return jsonify({
+                "success": False,
+                "error": str(e),
+                "code": getattr(e, "code", "resource_limit"),
+            }), 413
+        return jsonify({"success": True, **result})
+    except SimulationError as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route('/debug-step', methods=['POST'])
+def debug_step():
+    """Layer-by-layer state debugger for OpenQASM and Quanta."""
+    try:
+        data = request.get_json() or {}
+        code = data.get('code', '')
+        if not code:
+            return jsonify({"success": False, "error": "No code provided"}), 400
+        from compiler.worker import run_in_worker
+        from compiler.limits import ResourceLimitError
+
+        try:
+            result = run_in_worker(
+                "debug_step_circuit",
+                kwargs={
+                    "code": code,
+                    "language": data.get('language', 'openqasm3'),
+                    "step": data.get('step'),
+                    "parameters": data.get('parameters') or {},
+                },
+            )
+        except ResourceLimitError as e:
+            return jsonify({
+                "success": False,
+                "error": str(e),
+                "code": getattr(e, "code", "resource_limit"),
+            }), 413
+        return jsonify({"success": True, **result})
+    except SimulationError as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route('/transpile-preview', methods=['POST'])
+def transpile_preview_route():
+    """Show transpiled circuit beside original with coupling-map metrics."""
+    try:
+        data = request.get_json() or {}
+        code = data.get('code', '')
+        if not code:
+            return jsonify({"success": False, "error": "No code provided"}), 400
+        circuit = parse_qasm(code, language=data.get('language', 'openqasm3'))
+        if circuit is None:
+            return jsonify({"success": False, "error": "Parser unavailable"}), 400
+        from compiler.transpile_info import transpile_preview
+
+        result = transpile_preview(
+            circuit,
+            coupling_map=data.get('coupling_map', 'fully_connected'),
+            optimization_level=data.get('optimization_level', 1),
+            parameters=data.get('parameters') or {},
+        )
+        return jsonify({"success": True, **result})
+    except SimulationError as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route('/coupling-maps', methods=['GET'])
+def coupling_maps():
+    from compiler.transpile_info import list_coupling_maps
+    return jsonify({"success": True, "maps": list_coupling_maps()})
+
+
+@app.route('/fake-backends', methods=['GET'])
+def fake_backends():
+    from compiler.noise_models import list_fake_backends, FAKE_BACKEND_ALIASES
+    return jsonify({
+        "success": True,
+        "available": list_fake_backends(),
+        "aliases": list(FAKE_BACKEND_ALIASES.keys()),
+    })
+
+
+@app.route('/hardware-backends', methods=['GET'])
+def hardware_backends():
+    from compiler.hardware import list_backends
+    return jsonify({"success": True, **list_backends()})
+
+
+@app.route('/builder/parse', methods=['POST'])
+def builder_parse():
+    """Parse QASM/Quanta onto Circuit Builder canvas JSON."""
+    try:
+        data = request.get_json() or {}
+        code = data.get('code', '')
+        if not code:
+            return jsonify({"success": False, "error": "No code provided"}), 400
+        from compiler.circuit_io import parse_qasm_to_builder
+        state = parse_qasm_to_builder(code, language=data.get('language', 'openqasm3'))
+        return jsonify({"success": True, **state})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 400
+
+
+@app.route('/builder/export', methods=['POST'])
+def builder_export():
+    """Export circuit as Qiskit Python, quantikz LaTeX, or SVG."""
+    try:
+        data = request.get_json() or {}
+        fmt = (data.get('format') or 'python').lower()
+        code = data.get('code', '')
+        state = data.get('state')
+        if state and not code:
+            from compiler.circuit_io import builder_state_to_qasm
+            code = builder_state_to_qasm(state)
+        if not code:
+            return jsonify({"success": False, "error": "No code or state provided"}), 400
+        circuit = parse_qasm(code, language=data.get('language', 'openqasm3'))
+        if circuit is None:
+            return jsonify({"success": False, "error": "Parser unavailable"}), 400
+        # Bind for export drawing if needed
+        if circuit.parameters:
+            import math
+            circuit = circuit.assign_parameters({p: math.pi / 2.0 for p in circuit.parameters})
+        from compiler.circuit_io import export_qiskit_python, export_quantikz, export_svg
+        if fmt in ('python', 'qiskit'):
+            return jsonify({"success": True, "format": "python", "content": export_qiskit_python(circuit)})
+        if fmt in ('latex', 'quantikz'):
+            return jsonify({"success": True, "format": "quantikz", "content": export_quantikz(circuit)})
+        if fmt == 'svg':
+            return jsonify({"success": True, "format": "svg", "content": export_svg(circuit)})
+        if fmt == 'qasm':
+            from compiler.circuit_io import builder_state_to_qasm
+            if state:
+                return jsonify({"success": True, "format": "qasm", "content": builder_state_to_qasm(state)})
+            return jsonify({"success": True, "format": "qasm", "content": code})
+        return jsonify({"success": False, "error": f"Unknown format: {fmt}"}), 400
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+def create_app():
+    """Factory for WSGI / pip entry points."""
+    return app
+
+
+def main():
+    """CLI entry: ``quantastudio`` or ``python -m`` / ``python app.py``."""
+    host = os.environ.get("QUANTAS_HOST", "127.0.0.1")
+    port = int(os.environ.get("QUANTAS_PORT", "5010"))
+    # Werkzeug debugger OFF by default (RCE risk on shared networks).
+    debug = os.environ.get("QUANTAS_DEBUG", "").strip().lower() in ("1", "true", "yes")
+    print(f"Quanta Studio listening on http://{host}:{port} (debug={debug})")
+    app.run(debug=debug, host=host, port=port, use_reloader=False)
+
+
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5010)
+    main()

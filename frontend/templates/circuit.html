@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ide.css') }}">
     <!-- Monaco Editor -->
-    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+    <script src="/static/vendor/monaco/vs/loader.js"></script>
 </head>
 
 <body class="bg-[#151515] text-gray-100 app-shell ide-shell ide-circuit dark-mode" data-theme="dark">
@@ -214,6 +214,12 @@
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
                                 Clear
                             </button>
+                            <button id="undoCircuitBtn" class="ide-btn ide-btn-ghost" title="Undo (Ctrl+Z)">Undo</button>
+                            <button id="redoCircuitBtn" class="ide-btn ide-btn-ghost" title="Redo (Ctrl+Y)">Redo</button>
+                            <button id="importQasmBtn" class="ide-btn ide-btn-ghost" title="Load QASM onto canvas">Import</button>
+                            <button id="exportPythonBtn" class="ide-btn ide-btn-ghost" title="Export Qiskit Python">Python</button>
+                            <button id="exportSvgBtn" class="ide-btn ide-btn-ghost" title="Export SVG">SVG</button>
+                            <button id="exportLatexBtn" class="ide-btn ide-btn-ghost" title="Export quantikz">LaTeX</button>
                         </div>
                         <button id="ideCircuitSaveTop" class="ide-icon-btn" title="Save (Ctrl+S)">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
@@ -359,7 +365,7 @@
             <span class="ide-status-item" id="ideStatusLang">OpenQASM 3</span>
             <span class="ide-status-item">AerSimulator</span>
             <span class="ide-status-item" id="ideStatusShots">1024 shots</span>
-            <span class="ide-status-item">v1.2.1</span>
+            <span class="ide-status-item">v1.3.0</span>
         </div>
     </div>
 

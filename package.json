@@ -5,10 +5,13 @@
   "scripts": {
     "build:ts": "node scripts/build-ts.mjs",
     "watch:ts": "node scripts/build-ts.mjs --watch",
+    "vendor:monaco": "node scripts/vendor_monaco.mjs",
+    "postinstall": "node scripts/vendor_monaco.mjs",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
+    "monaco-editor": "^0.45.0",
     "typescript": "^5.7.3"
   }
 }
