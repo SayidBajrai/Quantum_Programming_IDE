@@ -3,7 +3,12 @@ qiskit>=1.0.0
 qiskit-aer>=0.14.0
 qiskit-qasm3-import>=0.6.0
 numpy>=1.24.3
+scipy>=1.10.0
 matplotlib>=3.7.2
 Pillow>=10.0.0
 pylatexenc
 quanta-lang>=0.1.20
+# Optional hardware (install separately when needed):
+# qiskit-ibm-runtime
+# amazon-braket-sdk
+# qiskit-braket-provider

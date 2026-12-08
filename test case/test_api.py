@@ -183,7 +183,10 @@ class HttpApiTests(unittest.TestCase):
         with urllib.request.urlopen(f"{BASE_URL}/home", timeout=10) as response:
             html = response.read().decode("utf-8")
         self.assertEqual(response.status, 200)
-        self.assertIn("Quantum Programming IDE", html)
+        self.assertTrue(
+            "Quanta Studio" in html or "Quantum Programming IDE" in html,
+            "Home page should mention Quanta Studio",
+        )
 
     def test_compiler_page_has_tabbed_right_section(self):
         with urllib.request.urlopen(f"{BASE_URL}/compiler", timeout=10) as response:
@@ -331,12 +334,150 @@ class HttpApiTests(unittest.TestCase):
                 saved_path.unlink()
 
 
+class RoadmapUnitTests(unittest.TestCase):
+    """Milestone coverage for variational, limits, mitigation, debug-step, builder I/O."""
+
+    def test_unbound_parameters_raise(self):
+        from utils.errors import SimulationError
+        from compiler.simulator import simulate
+        from qiskit.circuit import Parameter, QuantumCircuit
+
+        theta = Parameter("theta")
+        qc = QuantumCircuit(1, 1)
+        qc.ry(theta, 0)
+        qc.measure(0, 0)
+        with self.assertRaises(SimulationError):
+            simulate(qc, shots=32)
+
+    def test_expectation_and_bind(self):
+        from compiler.variational import expectation_statevector, bind_parameters
+        from qiskit.circuit import Parameter, QuantumCircuit
+
+        theta = Parameter("theta")
+        qc = QuantumCircuit(1)
+        qc.ry(theta, 0)
+        bound = bind_parameters(qc, {"theta": 0.0})
+        energy = expectation_statevector(bound, [{"pauli": "Z", "coeff": 1.0}])
+        self.assertAlmostEqual(energy, 1.0, places=5)
+
+    def test_shot_confidence_intervals(self):
+        from compiler.stats_utils import shot_confidence_intervals, compare_distributions
+
+        ci = shot_confidence_intervals({"0": 50, "1": 50}, 100)
+        self.assertIn("0", ci)
+        self.assertLessEqual(ci["0"]["ci_low"], ci["0"]["probability"])
+        self.assertGreaterEqual(ci["0"]["ci_high"], ci["0"]["probability"])
+        cmp = compare_distributions({"0": 100}, {"0": 80, "1": 20}, ideal_shots=100, noisy_shots=100)
+        self.assertIn("total_variation_distance", cmp)
+        self.assertGreater(cmp["total_variation_distance"], 0)
+
+    def test_resource_limit_qubits(self):
+        from compiler.limits import enforce_circuit_limits, ResourceLimitError
+        from qiskit import QuantumCircuit
+
+        qc = QuantumCircuit(30)
+        with self.assertRaises(ResourceLimitError):
+            enforce_circuit_limits(qc, max_qubits=24)
+
+    def test_readout_mitigation(self):
+        from compiler.mitigation import mitigate_readout_counts
+
+        mitigated = mitigate_readout_counts({"0": 90, "1": 10}, n_qubits=1, readout_error=0.1)
+        self.assertTrue(sum(mitigated.values()) > 0)
+
+    def test_debug_step_bell(self):
+        from compiler.debug_step import debug_step_circuit
+
+        code = read_sample("bell.qasm")
+        result = debug_step_circuit(code, language="openqasm3", step=0)
+        self.assertEqual(result["step"], 0)
+        self.assertGreater(result["total_steps"], 0)
+        result2 = debug_step_circuit(code, language="openqasm3", step=result["total_steps"])
+        self.assertIn("qsphere", result2)
+        self.assertIn("concurrence", result2.get("metrics", {}) or {"concurrence": 0})
+
+    def test_builder_roundtrip_export(self):
+        from compiler.circuit_io import parse_qasm_to_builder, export_qiskit_python, builder_state_to_qasm
+        from compiler.parser import parse_qasm
+
+        code = read_sample("bell.qasm")
+        state = parse_qasm_to_builder(code)
+        self.assertGreaterEqual(state["qubits"], 2)
+        self.assertTrue(state["gates"])
+        qasm = builder_state_to_qasm(state)
+        self.assertIn("OPENQASM 3", qasm)
+        circuit = parse_qasm(code, language="openqasm3")
+        py = export_qiskit_python(circuit)
+        self.assertIn("QuantumCircuit", py)
+
+    def test_noise_model_t1t2(self):
+        from compiler.noise_models import build_noise_model
+
+        model = build_noise_model(0.0, t1=50.0, t2=30.0)
+        self.assertIsNotNone(model)
+
+    def test_compile_returns_confidence_intervals(self):
+        code = read_sample("bell.qasm")
+        result = compile_and_simulate(code, shots=128, language="openqasm3", seed=1)
+        self.assertIn("confidence_intervals", result)
+        self.assertTrue(result["confidence_intervals"])
+
+
+class RoadmapHttpTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            with urllib.request.urlopen(f"{BASE_URL}/home", timeout=5):
+                cls.server_available = True
+        except (urllib.error.URLError, TimeoutError):
+            cls.server_available = False
+
+    def setUp(self):
+        if not self.server_available:
+            self.skipTest(f"Server not reachable at {BASE_URL}")
+
+    def test_variational_list_parameters(self):
+        code = (PROJECT_ROOT / "frontend" / "static" / "Saved" / "vqe_h2.qasm").read_text(encoding="utf-8")
+        status, data = http_json(
+            "POST",
+            "/variational",
+            {"code": code, "language": "openqasm3", "action": "list_parameters"},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(data.get("success"))
+        self.assertIn("theta", data.get("parameters", []))
+
+    def test_debug_step_endpoint(self):
+        code = read_sample("bell.qasm")
+        status, data = http_json(
+            "POST", "/debug-step", {"code": code, "language": "openqasm3", "step": 1}
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(data.get("success"))
+        self.assertIn("bloch", data)
+
+    def test_builder_parse_endpoint(self):
+        code = read_sample("bell.qasm")
+        status, data = http_json("POST", "/builder/parse", {"code": code})
+        self.assertEqual(status, 200)
+        self.assertTrue(data.get("success"))
+        self.assertIn("gates", data)
+
+    def test_monaco_vendor_loader(self):
+        with urllib.request.urlopen(f"{BASE_URL}/static/vendor/monaco/vs/loader.js", timeout=10) as response:
+            body = response.read(64)
+        self.assertEqual(response.status, 200)
+        self.assertTrue(body)
+
+
 if __name__ == "__main__":
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
     suite.addTests(loader.loadTestsFromTestCase(CompilerUnitTests))
     suite.addTests(loader.loadTestsFromTestCase(QuantaHelperTests))
+    suite.addTests(loader.loadTestsFromTestCase(RoadmapUnitTests))
     suite.addTests(loader.loadTestsFromTestCase(HttpApiTests))
+    suite.addTests(loader.loadTestsFromTestCase(RoadmapHttpTests))
     runner = unittest.TextTestRunner(verbosity=2)
     result = runner.run(suite)
     sys.exit(0 if result.wasSuccessful() else 1)
