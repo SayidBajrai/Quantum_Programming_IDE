@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quanta Studio - Quantum IDE</title>
     <meta name="application-name" content="Quanta Studio">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <script src="{{ url_for('static', filename='js/tailwind.min.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
@@ -14,15 +15,15 @@
     <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 </head>
 
-<body class="bg-[#0f0f0f] text-gray-100 app-shell ide-shell" data-theme="dark">
+<body class="bg-[#151515] text-gray-100 app-shell ide-shell dark-mode" data-theme="dark">
     <!-- ================================================================
          Title bar
          ================================================================ -->
-    <div id="topBar" class="bg-[#1a1a1a] border-b border-gray-800 px-2 py-2 ide-titlebar">
+    <div id="topBar" class="bg-[#252525] border-b border-gray-800 px-2 py-2 ide-titlebar">
         <div class="ide-titlebar-left">
             <div id="logoIcon" class="ide-brand-mark">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="12" cy="12" r="1" fill="#303030"></circle>
                     <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
                     <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
                 </svg>
@@ -114,7 +115,7 @@
         </div>
 
         <!-- Sidebar -->
-        <div id="sidebar" class="w-64 bg-[#1a1a1a] border-r border-gray-800 p-2 ide-sidebar" data-active-panel="workspace">
+        <div id="sidebar" class="w-64 bg-[#202020] border-r border-gray-800 p-2 ide-sidebar" data-active-panel="workspace">
             <div class="ide-sidebar-header">
                 <span class="ide-sidebar-title" id="ideSidebarTitle">Workspace</span>
                 <div class="ide-sidebar-tools">
@@ -383,34 +384,23 @@ bit[2] c;'>2-qubit registers</button>
                         <button id="ideSaveBtnTop" class="ide-icon-btn" title="Save (Ctrl+S)">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
                         </button>
+                        <div class="ide-toolbar-group">
+                            <label id="keepStructureLabel" class="hidden flex items-center gap-2 text-xs text-[var(--ide-text-muted)]" title="Preserve gate/def structure in generated QASM">
+                                <input type="checkbox" id="keepStructureCheckbox" class="rounded bg-gray-800 border-gray-700">
+                                <span>Structured QASM</span>
+                            </label>
+                            <select id="codeFormatSelect" class="ide-select" title="Language mode">
+                                <option value="openqasm3" selected>OpenQASM 3</option>
+                                <option value="quanta">Quanta</option>
+                            </select>
+                            <button id="ideDebugBtnTop" class="ide-btn ide-btn-ghost" title="Debug statevector (Quanta)">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"></path><path d="M14.12 3.88 16 2"></path><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"></path><path d="M12 20v-9"></path><path d="M6.53 9C4.6 8.8 3 7.1 3 5"></path><path d="M6 13H2"></path><path d="M3 21c0-2.1 1.7-3.9 3.8-4"></path><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"></path><path d="M22 13h-4"></path><path d="M17.2 17c2.2.1 3.8 1.9 3.8 4"></path></svg>
+                                Debug
+                            </button>
+                        </div>
                         <button id="ideRunBtnTop" class="ide-btn ide-run-btn" title="Run simulation (Ctrl+Enter)">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
                             Run
-                        </button>
-                    </div>
-                </div>
-
-                <div class="ide-editor-toolbar">
-                    <div id="ideBreadcrumbs" class="ide-breadcrumbs">
-                        <span class="ide-crumb">workspace</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
-                        <span class="ide-crumb current" id="ideBreadcrumbFile">untitled.qasm</span>
-                    </div>
-                    <div class="ide-toolbar-group">
-                        <label id="keepStructureLabel" class="hidden flex items-center gap-2 text-xs text-[var(--ide-text-muted)]" title="Preserve gate/def structure in generated QASM">
-                            <input type="checkbox" id="keepStructureCheckbox" class="rounded bg-gray-800 border-gray-700">
-                            <span>Structured QASM</span>
-                        </label>
-                        <select id="codeFormatSelect" class="ide-select" title="Language mode">
-                            <option value="openqasm3" selected>OpenQASM 3</option>
-                            <option value="quanta">Quanta</option>
-                        </select>
-                        <button id="ideDebugBtnTop" class="ide-btn ide-btn-ghost" title="Debug statevector (Quanta)">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 2 1.88 1.88"></path><path d="M14.12 3.88 16 2"></path><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"></path><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"></path><path d="M12 20v-9"></path><path d="M6.53 9C4.6 8.8 3 7.1 3 5"></path><path d="M6 13H2"></path><path d="M3 21c0-2.1 1.7-3.9 3.8-4"></path><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"></path><path d="M22 13h-4"></path><path d="M17.2 17c2.2.1 3.8 1.9 3.8 4"></path></svg>
-                            Debug
-                        </button>
-                        <button id="saveBtn" class="ide-icon-btn" title="Save program">
-                            <svg id="saveBtnIcon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
                         </button>
                     </div>
                 </div>
@@ -418,6 +408,13 @@ bit[2] c;'>2-qubit registers</button>
 
             <div id="editorSection" class="flex gap-0 flex-1 min-h-0">
                 <div id="codeEditorSection" class="flex flex-col min-h-0" style="width: 50%; min-width: 200px;">
+                    <div class="ide-editor-toolbar">
+                        <div id="ideBreadcrumbs" class="ide-breadcrumbs">
+                            <span class="ide-crumb">workspace</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                            <span class="ide-crumb current" id="ideBreadcrumbFile">untitled-1.qta</span>
+                        </div>
+                    </div>
                     <div class="flex-1 theme-editor-container relative" style="border:0;border-radius:0">
                         <div id="syntaxErrorBadge" class="hidden absolute top-2 right-2 z-10 px-2 py-1 text-xs rounded border"></div>
                         <div id="codeEditor" style="width: 100%; height: 100%;"></div>
@@ -429,7 +426,7 @@ bit[2] c;'>2-qubit registers</button>
                 </div>
 
                 <div id="rightSection" class="flex flex-col min-h-0" style="width: 50%; min-width: 200px;">
-                    <div id="rightSectionTabs" class="flex border-b border-gray-800 bg-[#1a1a1a] shrink-0 overflow-x-auto">
+                    <div id="rightSectionTabs" class="flex border-b border-gray-800 bg-[#202020] shrink-0 overflow-x-auto">
                         <button type="button" data-tab="circuit" class="right-tab active px-4 py-2 text-sm font-medium whitespace-nowrap">
                             Circuit Diagram
                         </button>
@@ -459,12 +456,12 @@ bit[2] c;'>2-qubit registers</button>
                                 </div>
                                 <div id="circuitStatus" class="text-xs ide-mono text-[var(--ide-text-dim)]">Ready</div>
                             </div>
-                            <div id="circuitDiagramContainer" class="flex-1 border border-gray-800 overflow-auto bg-black mx-0">
+                            <div id="circuitDiagramContainer" class="flex-1 border border-gray-800 overflow-hidden bg-black mx-0">
                                 <div id="circuitDiagram" class="flex items-center justify-center min-h-full p-5">
                                     <div class="text-center text-gray-500">
                                         <div id="circuitEmptyIcon" class="text-4xl mb-2 flex items-center justify-center">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                                                <circle cx="12" cy="12" r="1"></circle>
+                                                <circle cx="12" cy="12" r="1" fill="#303030"></circle>
                                                 <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
                                                 <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
                                             </svg>
@@ -512,7 +509,7 @@ bit[2] c;'>2-qubit registers</button>
                         </div>
 
                         <!-- Debug -->
-                        <div id="debugSection" class="tab-panel hidden flex flex-col h-full min-h-0 bg-[#1a1a1a] p-4 overflow-hidden" data-tab-panel="debug">
+                        <div id="debugSection" class="tab-panel hidden flex flex-col h-full min-h-0 bg-[#202020] p-4 overflow-hidden" data-tab-panel="debug">
                             <div class="flex items-center justify-between mb-4 shrink-0 gap-2 flex-wrap">
                                 <div class="flex items-center gap-2">
                                     <button id="debugBtn" class="ide-btn ide-run-btn" title="Run statevector debug (Print output)">
@@ -553,7 +550,7 @@ bit[2] c;'>2-qubit registers</button>
                         </div>
 
                         <!-- Simulation results -->
-                        <div id="outputSection" class="tab-panel hidden flex flex-col h-full bg-[#1a1a1a] p-4 theme-output overflow-auto" data-tab-panel="output">
+                        <div id="outputSection" class="tab-panel hidden flex flex-col h-full bg-[#202020] p-4 theme-output overflow-auto" data-tab-panel="output">
                             <div class="flex items-center justify-between mb-2 shrink-0 gap-2 flex-wrap">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <button id="runBtn" class="ide-btn ide-run-btn" title="Run simulation (Ctrl+Enter)">
@@ -700,7 +697,7 @@ bit[2] c;'>2-qubit registers</button>
             <button class="ide-status-item" id="ideStatusLang" title="Language mode">OpenQASM 3</button>
             <button class="ide-status-item" id="ideStatusBackend" title="Simulation backend">AerSimulator</button>
             <button class="ide-status-item" id="ideStatusShots" title="Shots">1024 shots</button>
-            <button class="ide-status-item" id="ideStatusVersion" title="Version">v1.2.0</button>
+            <button class="ide-status-item" id="ideStatusVersion" title="Version">v1.2.1</button>
         </div>
     </div>
 
@@ -745,6 +742,7 @@ bit[2] c;'>2-qubit registers</button>
     <script src="{{ url_for('static', filename='js/quanta-symbol-convert.js') }}"></script>
     <script src="{{ url_for('static', filename='js/bloch-sphere.js') }}"></script>
     <script src="{{ url_for('static', filename='js/debug-visualizers.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/circuit-viewport.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     <script src="{{ url_for('static', filename='js/ide-shell.js') }}"></script>
     <script src="{{ url_for('static', filename='js/window-controls.js') }}"></script>

@@ -21,11 +21,11 @@
           { "token": "modifiers", "fontStyle": "italic" }
         ],
         "colors": {
-          "editor.background": "#000000",
+          "editor.background": "#151515",
           "editor.foreground": "#FFFFFF",
           "editorLineNumber.foreground": "#6A9955",
           "editor.selectionBackground": "#264f78",
-          "editor.lineHighlightBackground": "#1e1e1e"
+          "editor.lineHighlightBackground": "#202020"
         }
       },
       "light": {
@@ -77,11 +77,11 @@
           { "token": "modifiers", "fontStyle": "italic" }
         ],
         "colors": {
-          "editor.background": "#000000",
+          "editor.background": "#151515",
           "editor.foreground": "#FFFFFF",
           "editorLineNumber.foreground": "#6A9955",
           "editor.selectionBackground": "#264f78",
-          "editor.lineHighlightBackground": "#1e1e1e"
+          "editor.lineHighlightBackground": "#202020"
         }
       },
       "light": {

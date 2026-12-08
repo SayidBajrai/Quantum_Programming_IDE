@@ -50,6 +50,12 @@ document.addEventListener('DOMContentLoaded', () => {
     setupCircuitEventListeners();
     renderCircuit();
     updateQASMCode();
+
+    const circuitBuilderContainer = document.getElementById('circuitBuilderContainer');
+    if (circuitBuilderContainer && circuitBuilder && typeof enableCircuitViewport === 'function') {
+        enableCircuitViewport(circuitBuilderContainer, { target: circuitBuilder });
+        circuitBuilderContainer.title = 'Scroll to zoom · hold right mouse button to pan · double-click to reset';
+    }
 });
 
 function initializeGatePalette() {
@@ -863,6 +869,7 @@ function renderCircuit() {
             
             // Make control dot independently draggable (both x and y-direction)
             controlDot.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
                 e.stopPropagation();
                 e.preventDefault();
                 
@@ -887,6 +894,7 @@ function renderCircuit() {
             
             // Make target rect independently draggable (both x and y-direction)
             targetRect.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
                 e.stopPropagation();
                 e.preventDefault();
                 
@@ -913,6 +921,7 @@ function renderCircuit() {
         // Make single-qubit gate draggable (existing behavior)
         if (gateDef.singleQubit) {
             gateGroup.addEventListener('mousedown', (e) => {
+                if (e.button !== 0) return;
                 e.stopPropagation();
                 e.preventDefault();
                 

@@ -933,6 +933,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     
     setupEventListeners();
+
+    const circuitDiagramContainer = document.getElementById('circuitDiagramContainer');
+    const circuitDiagramTarget = document.getElementById('circuitDiagram');
+    if (circuitDiagramContainer && circuitDiagramTarget && typeof enableCircuitViewport === 'function') {
+        enableCircuitViewport(circuitDiagramContainer, { target: circuitDiagramTarget });
+        circuitDiagramContainer.title = 'Scroll to zoom · hold right mouse button to pan · double-click to reset';
+    }
     
     // Handle window resize
     let resizeTimeout;
@@ -1798,10 +1805,10 @@ async function saveFile() {
     }
     
     // Save the file
+    const activeSaveBtn = saveBtn || document.getElementById('ideSaveBtnTop');
     try {
-        saveBtn.disabled = true;
-        const originalText = saveBtn.innerHTML;
-        saveBtn.innerHTML = 'Saving...';
+        if (activeSaveBtn) activeSaveBtn.disabled = true;
+        if (saveBtn) saveBtn.innerHTML = 'Saving...';
         
         const response = await fetch('/save-file', {
             method: 'POST',
@@ -1844,8 +1851,8 @@ async function saveFile() {
         if (typeof window.ideToast === 'function') window.ideToast(message, 'error');
         else alert(message);
     } finally {
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = `<svg id="saveBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${themeConfig[localStorage.getItem('theme') || 'dark'].btnIcon.stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>`;
+        if (activeSaveBtn) activeSaveBtn.disabled = false;
+        if (saveBtn) saveBtn.innerHTML = `<svg id="saveBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${themeConfig[localStorage.getItem('theme') || 'dark'].btnIcon.stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>`;
         // Update icon stroke color based on current theme
         const currentTheme = localStorage.getItem('theme') || 'dark';
         const isDark = currentTheme === 'dark';
@@ -1855,6 +1862,9 @@ async function saveFile() {
         }
     }
 }
+
+// Expose save for the IDE shell header and command palette.
+window.saveFile = saveFile;
 
 async function runSimulation() {
     const code = normalizeLineEndings(monacoEditor ? monacoEditor.getValue() : '').trim();
@@ -2009,7 +2019,7 @@ function drawHistogram(counts) {
     
     // Get current theme for background color
     const currentTheme = localStorage.getItem('theme') || 'dark';
-    const bgColor = currentTheme === 'dark' ? '#111827' : '#f9fafb';
+    const bgColor = currentTheme === 'dark' ? '#151515' : '#f9fafb';
     const textColor = currentTheme === 'dark' ? '#9ca3af' : '#6b7280';
     
     // Draw background
@@ -2580,16 +2590,16 @@ function applyGateColors(svg, gateColors) {
 // Theme management
 const themeConfig = {
     dark: {
-        body: { bg: 'bg-[#0f0f0f]', text: 'text-gray-100' },
-        topBar: { bg: 'bg-[#1a1a1a]', border: 'border-gray-800' },
-        sidebar: { bg: 'bg-[#1a1a1a]', border: 'border-gray-800', text: 'text-gray-300' },
+        body: { bg: 'bg-[#151515]', text: 'text-gray-100' },
+        topBar: { bg: 'bg-[#252525]', border: 'border-[#303030]' },
+        sidebar: { bg: 'bg-[#202020]', border: 'border-[#303030]', text: 'text-gray-300' },
         mainContent: { bg: 'bg-transparent' },
-        codeEditor: { bg: 'bg-black', text: 'text-white', border: 'border-gray-800' },
-        outputPanel: { bg: 'bg-[#1a1a1a]', border: 'border-gray-800' },
+        codeEditor: { bg: 'bg-[#151515]', text: 'text-white', border: 'border-[#303030]' },
+        outputPanel: { bg: 'bg-[#202020]', border: 'border-[#303030]' },
         button: { primary: 'bg-green-600 hover:bg-green-700', secondary: 'bg-gray-700 hover:bg-gray-600' },
-        input: { bg: 'bg-gray-800', border: 'border-gray-700', text: 'text-gray-100' },
-        table: { bg: 'bg-gray-800', text: 'text-gray-300', border: 'border-gray-700' },
-        canvas: { bg: '#111827' },
+        input: { bg: 'bg-[#202020]', border: 'border-[#303030]', text: 'text-gray-100' },
+        table: { bg: 'bg-[#202020]', text: 'text-gray-300', border: 'border-[#303030]' },
+        canvas: { bg: '#151515' },
         btnIcon: { stroke: '#ffffff' },
     },
     light: {
@@ -2691,7 +2701,7 @@ function applyHomePageTheme(theme) {
     const config = themeConfig[theme];
 
     cards.forEach((card) => {
-        card.className = card.className.replace(/bg-\[#1a1a1a\]|bg-gray-100/g, config.sidebar.bg);
+        card.className = card.className.replace(/bg-\[#(?:1a1a1a|202020|252525)\]|bg-gray-100/g, config.sidebar.bg);
         card.className = card.className.replace(/border-gray-800|border-gray-300/g, config.sidebar.border);
     });
 
@@ -2817,7 +2827,7 @@ function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     
     // Update top bar
-    const topBar = document.getElementById('topBar') || document.querySelector('div.bg-\\[\\#1a1a1a\\], div.bg-white');
+    const topBar = document.getElementById('topBar') || document.querySelector('div.bg-\\[\\#252525\\], div.bg-\\[\\#1a1a1a\\], div.bg-\\[\\#202020\\], div.bg-white');
     if (topBar) {
         const topBarClasses = [...topBar.classList].filter(c => c.startsWith('ide-')).join(' ');
         topBar.className = `${topBarClasses} ${config.topBar.bg} border-b ${config.topBar.border} px-2 py-2`.trim();
@@ -2916,7 +2926,7 @@ function applyTheme(theme) {
     // Update circuit diagram container (same theme as code editor)
     const circuitContainer = circuitDiagram?.parentElement;
     if (circuitContainer) {
-        circuitContainer.className = circuitContainer.className.replace(/bg-\[#0f0f0f\]|bg-black|bg-white/g, config.codeEditor.bg);
+        circuitContainer.className = circuitContainer.className.replace(/bg-\[#(?:0f0f0f|151515)\]|bg-black|bg-white/g, config.codeEditor.bg);
         circuitContainer.className = circuitContainer.className.replace(/border-gray-800|border-gray-300/g, config.codeEditor.border);
     }
     
@@ -2942,13 +2952,13 @@ function applyTheme(theme) {
     // Update output panel
     const outputPanel = document.getElementById('outputSection');
     if (outputPanel) {
-        outputPanel.className = outputPanel.className.replace(/bg-\[#1a1a1a\]|bg-gray-50/g, config.outputPanel.bg);
+        outputPanel.className = outputPanel.className.replace(/bg-\[#(?:1a1a1a|202020|252525)\]|bg-gray-50/g, config.outputPanel.bg);
         outputPanel.className = outputPanel.className.replace(/border-gray-800|border-gray-300/g, config.outputPanel.border);
     }
 
     const rightSectionTabs = document.getElementById('rightSectionTabs');
     if (rightSectionTabs) {
-        rightSectionTabs.className = rightSectionTabs.className.replace(/bg-\[#1a1a1a\]|bg-gray-50/g, config.outputPanel.bg);
+        rightSectionTabs.className = rightSectionTabs.className.replace(/bg-\[#(?:1a1a1a|202020|252525)\]|bg-gray-50/g, config.outputPanel.bg);
         rightSectionTabs.className = rightSectionTabs.className.replace(/border-gray-800|border-gray-300/g, config.outputPanel.border);
     }
     

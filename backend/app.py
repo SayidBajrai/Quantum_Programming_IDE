@@ -891,13 +891,18 @@ def quanta_version_endpoint():
 
 @app.route('/window-control', methods=['POST'])
 def window_control_endpoint():
-    """Minimise / maximise / close the desktop app window (local requests only)."""
+    """Move, resize, minimise, maximise or close the app window (local requests only)."""
     if request.remote_addr not in ('127.0.0.1', '::1'):
         return jsonify({"success": False, "supported": False, "error": "Forbidden"}), 403
     from utils.window_control import control_window
 
     data = request.get_json(silent=True) or {}
-    return jsonify(control_window(str(data.get('action', '')), str(data.get('title', ''))))
+    direction = data.get('direction')
+    return jsonify(control_window(
+        str(data.get('action', '')),
+        str(data.get('title', '')),
+        str(direction) if direction is not None else None,
+    ))
 
 
 @app.route('/compile-stats', methods=['POST'])
