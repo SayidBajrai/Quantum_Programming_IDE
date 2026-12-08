@@ -78,8 +78,15 @@
         document.getElementById('ideWindowClose')?.addEventListener('click', () => run('close'));
 
         const topBar = document.getElementById('topBar');
+        const interactive = 'button, a, input, select, textarea, nav, [role="button"]';
+        topBar?.addEventListener('mousedown', (event) => {
+            if (!state.native || event.button !== 0) return;
+            if (event.target.closest(interactive)) return;
+            request('drag');
+        });
         topBar?.addEventListener('dblclick', (event) => {
-            if (event.target.closest('button, a, input, select, textarea, nav, [role="button"]')) return;
+            if (state.native) return;
+            if (event.target.closest(interactive)) return;
             run('toggle-maximize');
         });
 
