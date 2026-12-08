@@ -229,10 +229,19 @@ function Get-ProfileProcesses {
     return @($rows)
 }
 
-function Focus-QuantaWindow {
-    $target = Get-Process msedge, chrome, powershell -ErrorAction SilentlyContinue |
+function Get-QuantaWindow {
+    return Get-Process msedge, chrome -ErrorAction SilentlyContinue |
         Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like 'Quanta Studio*' } |
         Select-Object -First 1
+}
+
+function Focus-QuantaWindow {
+    $target = Get-QuantaWindow
+    if (-not $target) {
+        $target = Get-Process powershell -ErrorAction SilentlyContinue |
+            Where-Object { $_.MainWindowHandle -ne 0 -and $_.MainWindowTitle -like 'Quanta Studio*' } |
+            Select-Object -First 1
+    }
     if (-not $target) { return $false }
     [QuantaNative]::ForceForeground($target.MainWindowHandle)
     return $true
@@ -262,6 +271,110 @@ function Initialize-BrowserProfile([string]$ProfileDir) {
         } | ConvertTo-Json -Depth 6
         Set-Content -LiteralPath $prefsPath -Value $prefs -Encoding UTF8
     }
+}
+
+function Ensure-WebView2Sdk([string]$AppDataRoot) {
+    $sdk = Join-Path $AppDataRoot 'webview2-sdk'
+    $core = Join-Path $sdk 'Microsoft.Web.WebView2.Core.dll'
+    $winforms = Join-Path $sdk 'Microsoft.Web.WebView2.WinForms.dll'
+    $loader = Join-Path $sdk 'WebView2Loader.dll'
+    if ((Test-Path -LiteralPath $core) -and (Test-Path -LiteralPath $winforms) -and (Test-Path -LiteralPath $loader)) {
+        return $sdk
+    }
+    New-Item -ItemType Directory -Force -Path $sdk | Out-Null
+    $pkg = Join-Path $sdk 'pkg'
+    $zip = Join-Path $sdk 'sdk.zip'
+    Set-Status 'Downloading window runtime'
+    Write-Log 'Downloading the WebView2 SDK.'
+    Invoke-WebRequest -UseBasicParsing -Uri 'https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.2903.40' -OutFile $zip
+    if (Test-Path -LiteralPath $pkg) { Remove-Item -LiteralPath $pkg -Recurse -Force }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $pkg)
+    Copy-Item -LiteralPath (Join-Path $pkg 'lib\net462\Microsoft.Web.WebView2.Core.dll') -Destination $core -Force
+    Copy-Item -LiteralPath (Join-Path $pkg 'lib\net462\Microsoft.Web.WebView2.WinForms.dll') -Destination $winforms -Force
+    Copy-Item -LiteralPath (Join-Path $pkg 'runtimes\win-x64\native\WebView2Loader.dll') -Destination $loader -Force
+    Remove-Item -LiteralPath $pkg -Recurse -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+    return $sdk
+}
+
+function Open-QuantaWindow([string]$StartUrl, [string]$UserData, [string]$SdkDir) {
+    if (-not ('Microsoft.Web.WebView2.WinForms.WebView2' -as [type])) {
+        Add-Type -Path (Join-Path $SdkDir 'Microsoft.Web.WebView2.Core.dll')
+        Add-Type -Path (Join-Path $SdkDir 'Microsoft.Web.WebView2.WinForms.dll')
+    }
+    [Microsoft.Web.WebView2.Core.CoreWebView2Environment]::SetLoaderDllFolderPath($SdkDir)
+
+    $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $width = [int]($area.Width * 0.88)
+    $height = [int]($area.Height * 0.88)
+    if ($width -lt 960) { $width = [int]$area.Width }
+    if ($height -lt 640) { $height = [int]$area.Height }
+    $posX = [int]($area.X + (($area.Width - $width) / 2))
+    $posY = [int]($area.Y + (($area.Height - $height) / 2))
+
+    $form = New-Object System.Windows.Forms.Form
+    $form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+    $form.StartPosition = [System.Windows.Forms.FormStartPosition]::Manual
+    $form.Bounds = New-Object System.Drawing.Rectangle $posX, $posY, $width, $height
+    $form.BackColor = [System.Drawing.Color]::FromArgb(15, 15, 15)
+    $form.Text = 'Quanta Studio'
+    $form.ShowInTaskbar = $true
+    $form.MinimumSize = New-Object System.Drawing.Size 960, 640
+
+    $view = New-Object Microsoft.Web.WebView2.WinForms.WebView2
+    $view.Dock = [System.Windows.Forms.DockStyle]::Fill
+    $view.DefaultBackgroundColor = $form.BackColor
+    $props = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
+    $props.UserDataFolder = $UserData
+    $view.CreationProperties = $props
+    $form.Controls.Add($view)
+    $script:quantaForm = $form
+    $script:quantaView = $view
+    $script:quantaUrl = $StartUrl
+
+    $view.add_CoreWebView2InitializationCompleted({
+        if (-not $_.IsSuccess) {
+            $detail = $_.InitializationException.Message
+            Write-Log ("WebView2 failed: " + $detail)
+            $script:quantaForm.BeginInvoke([Action]{ $script:quantaForm.Close() }) | Out-Null
+            return
+        }
+        $core = $script:quantaView.CoreWebView2
+        $core.Settings.IsStatusBarEnabled = $false
+        $core.Settings.AreBrowserAcceleratorKeysEnabled = $true
+        $core.add_DocumentTitleChanged({
+            $title = $script:quantaView.CoreWebView2.DocumentTitle
+            if ($title) { $script:quantaForm.Text = $title }
+        })
+        $core.Navigate($script:quantaUrl)
+        try { [QuantaNative]::AttachResize($script:quantaView.Handle) } catch {}
+    })
+
+    $form.Add_Shown({
+        $script:quantaView.EnsureCoreWebView2Async($null) | Out-Null
+    })
+
+    $timer = New-Object System.Windows.Forms.Timer
+    $timer.Interval = 1500
+    $timer.Add_Tick({
+        if ($script:ownsServer -and $script:pyProc) {
+            $gone = $false
+            try { $gone = $script:pyProc.HasExited } catch { $gone = $true }
+            if ($gone) {
+                $script:serverDied = $true
+                $timer.Stop()
+                $script:quantaForm.Close()
+            }
+        }
+    })
+    $timer.Start()
+    $form.Add_FormClosed({ $timer.Stop(); $timer.Dispose() })
+
+    Write-Log 'Opening a borderless app window.'
+    Close-Splash
+    $script:launchedBrowser = $true
+    [System.Windows.Forms.Application]::Run($form)
 }
 
 function Get-BrowserPath {
@@ -431,6 +544,56 @@ public class QuantaNative {
     [DllImport("kernel32.dll")] public static extern uint GetCurrentThreadId();
     [DllImport("user32.dll")] public static extern bool AttachThreadInput(uint idAttach, uint idAttachTo, bool fAttach);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+    [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr hWnd, uint gaFlags);
+    [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr hWnd);
+    [DllImport("comctl32.dll", SetLastError = true)] static extern bool SetWindowSubclass(IntPtr hWnd, SubclassProc pfnSubclass, IntPtr uIdSubclass, IntPtr dwRefData);
+    [DllImport("comctl32.dll")] static extern IntPtr DefSubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
+
+    delegate IntPtr SubclassProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam, IntPtr uIdSubclass, IntPtr dwRefData);
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct RECT { public int Left, Top, Right, Bottom; }
+
+    static SubclassProc resizeProc;
+
+    static IntPtr ResizeSubclass(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam, IntPtr id, IntPtr data) {
+        const int WM_NCHITTEST = 0x0084;
+        const int grip = 6;
+        if (msg == WM_NCHITTEST) {
+            IntPtr root = GetAncestor(hWnd, 2);
+            if (root == IntPtr.Zero) root = hWnd;
+            if (!IsZoomed(root)) {
+                RECT rect;
+                if (GetWindowRect(root, out rect)) {
+                    long packed = lParam.ToInt64();
+                    int x = unchecked((short)(packed & 0xFFFF));
+                    int y = unchecked((short)((packed >> 16) & 0xFFFF));
+                    bool left = x < rect.Left + grip;
+                    bool right = x >= rect.Right - grip;
+                    bool top = y < rect.Top + grip;
+                    bool bottom = y >= rect.Bottom - grip;
+                    int hit = 0;
+                    if (top && left) hit = 13;
+                    else if (top && right) hit = 14;
+                    else if (bottom && left) hit = 16;
+                    else if (bottom && right) hit = 17;
+                    else if (left) hit = 10;
+                    else if (right) hit = 11;
+                    else if (top) hit = 12;
+                    else if (bottom) hit = 15;
+                    if (hit != 0) return new IntPtr(hit);
+                }
+            }
+        }
+        return DefSubclassProc(hWnd, msg, wParam, lParam);
+    }
+
+    public static void AttachResize(IntPtr hWnd) {
+        if (hWnd == IntPtr.Zero) return;
+        if (resizeProc == null) resizeProc = ResizeSubclass;
+        SetWindowSubclass(hWnd, resizeProc, new IntPtr(0x515354), IntPtr.Zero);
+    }
 
     public static void ForceForeground(IntPtr hWnd) {
         IntPtr foreground = GetForegroundWindow();
@@ -556,9 +719,16 @@ public class QuantaJob {
     Show-Splash
     Set-Status 'Preparing workspace'
 
-    $browser = Get-BrowserPath
-    if (-not $browser) {
-        throw 'Microsoft Edge or Google Chrome is required to open Quanta Studio.'
+    $runtimeRoots = @(
+        "${env:ProgramFiles(x86)}\Microsoft\EdgeWebView\Application",
+        "$env:ProgramFiles\Microsoft\EdgeWebView\Application"
+    )
+    $hasRuntime = $false
+    foreach ($runtimeRoot in $runtimeRoots) {
+        if ($runtimeRoot -and (Test-Path -LiteralPath $runtimeRoot)) { $hasRuntime = $true; break }
+    }
+    if (-not $hasRuntime) {
+        throw "The Microsoft Edge WebView2 runtime is required.`n`nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/ and start Quanta Studio again."
     }
 
     $listeners = @(Get-PortPids $Port)
@@ -610,61 +780,10 @@ public class QuantaJob {
     if ($script:cancelled) { return }
 
     Set-Status 'Opening Quanta Studio'
-    Initialize-BrowserProfile $profileDir
-
-    $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-    $width = [int]($area.Width * 0.88)
-    $height = [int]($area.Height * 0.88)
-    if ($width -lt 960) { $width = [int]$area.Width }
-    if ($height -lt 640) { $height = [int]$area.Height }
-    $posX = [int]($area.X + (($area.Width - $width) / 2))
-    $posY = [int]($area.Y + (($area.Height - $height) / 2))
-
-    $browserArgs = @(
-        "--app=$Url",
-        "--user-data-dir=$profileDir",
-        "--window-size=$width,$height",
-        "--window-position=$posX,$posY",
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-extensions',
-        '--disable-sync',
-        '--disable-background-networking',
-        '--disable-component-update',
-        '--disable-session-crashed-bubble',
-        '--hide-crash-restore-bubble',
-        '--no-service-autorun',
-        '--disable-features=Translate,msImplicitSignin,msEdgeSidebarV2,msWelcomePage,EdgeNewTabPage'
-    )
-    $argLine = ($browserArgs | ForEach-Object { Quote-CmdArg $_ }) -join ' '
-    Write-Log "Opening app window: $browser $argLine"
-    Close-Splash
-    $browserPsi = New-Object System.Diagnostics.ProcessStartInfo
-    $browserPsi.FileName = $browser
-    $browserPsi.Arguments = $argLine
-    $browserPsi.UseShellExecute = $false
-    [void][System.Diagnostics.Process]::Start($browserPsi)
-    $script:launchedBrowser = $true
-
-    $appeared = $false
-    $appearDeadline = (Get-Date).AddSeconds(25)
-    while ((Get-Date) -lt $appearDeadline) {
-        if (@(Get-ProfileProcesses -MainOnly).Count -gt 0) { $appeared = $true; break }
-        Start-Sleep -Milliseconds 200
-    }
-    if (-not $appeared) {
-        throw 'The Quanta Studio window did not open.'
-    }
-    Write-Log 'App window is open.'
-
-    while ($true) {
-        if (@(Get-ProfileProcesses -MainOnly).Count -eq 0) { break }
-        if ($script:ownsServer -and $script:pyProc -and $script:pyProc.HasExited) {
-            $script:serverDied = $true
-            break
-        }
-        Start-Sleep -Milliseconds 400
-    }
+    $sdk = Ensure-WebView2Sdk $appData
+    $viewData = Join-Path $appData 'webview-data'
+    New-Item -ItemType Directory -Force -Path $viewData | Out-Null
+    Open-QuantaWindow $Url $viewData $sdk
     Write-Log 'App window closed.'
     if ($script:serverDied) {
         throw 'The local server stopped while Quanta Studio was open.'

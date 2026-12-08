@@ -13,8 +13,10 @@ SW_MAXIMIZE = 3
 SW_MINIMIZE = 6
 SW_RESTORE = 9
 WM_CLOSE = 0x0010
+WM_NCLBUTTONDOWN = 0x00A1
+HTCAPTION = 2
 
-ACTIONS = ('state', 'minimize', 'maximize', 'restore', 'toggle-maximize', 'close')
+ACTIONS = ('state', 'minimize', 'maximize', 'restore', 'toggle-maximize', 'close', 'drag')
 
 
 def _user32():
@@ -30,6 +32,9 @@ def _user32():
     user32.IsZoomed.argtypes = [wintypes.HWND]
     user32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
     user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.ReleaseCapture.restype = wintypes.BOOL
+    user32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    user32.SendMessageW.restype = ctypes.c_ssize_t
     return user32
 
 
@@ -64,5 +69,8 @@ def control_window(action, page_title):
         user32.ShowWindow(hwnd, SW_RESTORE)
     elif action == 'close':
         user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+    elif action == 'drag':
+        user32.ReleaseCapture()
+        user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
 
     return {"success": True, "supported": True, "maximized": bool(user32.IsZoomed(hwnd))}
