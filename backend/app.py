@@ -28,6 +28,32 @@ app = Flask(__name__,
             template_folder=template_folder,
             static_folder=static_folder)
 
+
+def _ensure_frontend_assets():
+    """Compile frontend/src TypeScript → static/js when running from source."""
+    if getattr(sys, 'frozen', False):
+        return
+    ensure_path = os.path.join(base_path, 'scripts', 'ensure_frontend.py')
+    if not os.path.isfile(ensure_path):
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('quanta_ensure_frontend', ensure_path)
+    if not spec or not spec.loader:
+        return
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    code = module.main(['--quiet-ok'])
+    if code:
+        raise RuntimeError(
+            'Frontend TypeScript build failed. Install Node.js 18+ and run '
+            '`python scripts/ensure_frontend.py --force` (or setup.bat).'
+        )
+
+
+# Dev / source launches rebuild stale JS. Frozen exes ship assets from compile*.bat.
+_ensure_frontend_assets()
+
+
 def get_saved_dir():
     """
     Get the path to the Saved directory.

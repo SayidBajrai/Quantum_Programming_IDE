@@ -67,6 +67,22 @@ if errorlevel 1 (
 )
 
 echo.
+echo Building frontend from TypeScript...
+where node >nul 2>&1
+if errorlevel 1 (
+    echo ERROR: Node.js is not installed or not in PATH
+    echo Install Node.js 18+ from https://nodejs.org/ then re-run setup.bat
+    pause
+    exit /b 1
+)
+python scripts\ensure_frontend.py --force
+if errorlevel 1 (
+    echo ERROR: Frontend TypeScript build failed
+    pause
+    exit /b 1
+)
+
+echo.
 echo ========================================
 echo Setup completed successfully!
 echo ========================================

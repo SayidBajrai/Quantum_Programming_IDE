@@ -1,0 +1,14 @@
+{
+  "name": "quanta-studio",
+  "private": true,
+  "description": "TypeScript build for Quanta Studio frontend",
+  "scripts": {
+    "build:ts": "node scripts/build-ts.mjs",
+    "watch:ts": "node scripts/build-ts.mjs --watch",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "typescript": "^5.7.3"
+  }
+}

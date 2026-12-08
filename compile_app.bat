@@ -52,6 +52,14 @@ if not exist desktop\quanta_studio.py (
     exit /b 1
 )
 
+echo Building frontend from TypeScript before packaging...
+python scripts\ensure_frontend.py --force
+if errorlevel 1 (
+    echo ERROR: Frontend build failed. Install Node.js 18+ and re-run setup.bat
+    pause
+    exit /b 1
+)
+
 echo Cleaning previous desktop build artifacts...
 if exist build\QuantaStudio rmdir /s /q build\QuantaStudio
 if exist dist\QuantaStudio.exe del /f /q dist\QuantaStudio.exe
