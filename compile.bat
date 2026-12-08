@@ -58,6 +58,7 @@ if exist QuantumIDE.spec (
     REM --collect-all: Collect all submodules for specified packages
     pyinstaller --onefile ^
         --name "QuantumIDE" ^
+        --icon "resources\quanta.ico" ^
         --add-data "frontend\templates;frontend\templates" ^
         --add-data "frontend\static;frontend\static" ^
         --hidden-import flask ^
@@ -99,6 +100,19 @@ if exist config.json (
     )
 ) else (
     echo WARNING: config.json not found in project root
+)
+
+REM Keep the app icon next to the exe for shortcuts / launchers
+if exist resources\quanta.ico (
+    if not exist dist\resources mkdir dist\resources
+    copy /Y resources\quanta.ico dist\resources\quanta.ico >nul
+    if errorlevel 1 (
+        echo WARNING: Failed to copy quanta.ico to dist\resources
+    ) else (
+        echo App icon copied to dist\resources\quanta.ico
+    )
+) else (
+    echo WARNING: resources\quanta.ico not found
 )
 
 echo.

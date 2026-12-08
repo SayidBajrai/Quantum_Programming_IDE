@@ -47,6 +47,7 @@ exe = EXE(
     a.datas,
     [],
     name='QuantumIDE',
+    icon='resources\\quanta.ico',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

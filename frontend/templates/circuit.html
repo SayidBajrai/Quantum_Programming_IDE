@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quanta Studio - Circuit Builder</title>
     <meta name="application-name" content="Quanta Studio">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <script src="{{ url_for('static', filename='js/tailwind.min.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
@@ -14,15 +15,15 @@
     <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 </head>
 
-<body class="bg-[#0f0f0f] text-gray-100 app-shell ide-shell ide-circuit" data-theme="dark">
+<body class="bg-[#151515] text-gray-100 app-shell ide-shell ide-circuit dark-mode" data-theme="dark">
     <!-- ================================================================
          Title bar
          ================================================================ -->
-    <div id="topBar" class="bg-[#1a1a1a] border-b border-gray-800 px-2 py-2 ide-titlebar">
+    <div id="topBar" class="bg-[#252525] border-b border-gray-800 px-2 py-2 ide-titlebar">
         <div class="ide-titlebar-left">
             <div id="logoIcon" class="ide-brand-mark">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="12" cy="12" r="1" fill="#303030"></circle>
                     <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
                     <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
                 </svg>
@@ -197,6 +198,23 @@
                         </div>
                     </div>
                     <div class="ide-tabs-actions">
+                        <div class="ide-toolbar-group">
+                            <div id="circuitStatus" class="ide-mono">Ready</div>
+                            <span class="ide-toolbar-sep" aria-hidden="true"></span>
+                            <button id="removeQubitBtn" class="ide-btn ide-btn-ghost" title="Remove qubit">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path></svg>
+                                Qubit
+                            </button>
+                            <button id="addQubitBtn" class="ide-btn" title="Add qubit">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+                                Qubit
+                            </button>
+                            <span class="ide-toolbar-sep" aria-hidden="true"></span>
+                            <button id="clearCircuitBtn" class="ide-btn ide-btn-ghost" title="Clear circuit">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                                Clear
+                            </button>
+                        </div>
                         <button id="ideCircuitSaveTop" class="ide-icon-btn" title="Save (Ctrl+S)">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
                         </button>
@@ -206,39 +224,21 @@
                         </button>
                     </div>
                 </div>
-
-                <div class="ide-editor-toolbar">
-                    <div class="ide-breadcrumbs">
-                        <span class="ide-crumb">workspace</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
-                        <span class="ide-crumb">circuit-builder</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
-                        <span class="ide-crumb current" id="ideCircuitBreadcrumbFile">untitled-circuit.qasm</span>
-                    </div>
-                    <div class="ide-toolbar-group">
-                        <div id="circuitStatus" class="ide-mono">Ready</div>
-                        <span class="ide-toolbar-sep" aria-hidden="true"></span>
-                        <button id="removeQubitBtn" class="ide-btn ide-btn-ghost" title="Remove qubit">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path></svg>
-                            Qubit
-                        </button>
-                        <button id="addQubitBtn" class="ide-btn" title="Add qubit">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
-                            Qubit
-                        </button>
-                        <span class="ide-toolbar-sep" aria-hidden="true"></span>
-                        <button id="clearCircuitBtn" class="ide-btn ide-btn-ghost" title="Clear circuit">
-                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
-                            Clear
-                        </button>
-                    </div>
-                </div>
             </div>
 
             <div id="editorSection" class="flex gap-0 flex-1 min-h-0">
                 <!-- Circuit canvas -->
                 <div id="circuitBuilderSection" class="flex flex-col min-h-0" style="width: 50%; min-width: 200px;">
-                    <div id="circuitBuilderContainer" class="flex-1 overflow-auto p-4 ide-circuit-canvas">
+                    <div class="ide-editor-toolbar">
+                        <div class="ide-breadcrumbs">
+                            <span class="ide-crumb">workspace</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                            <span class="ide-crumb">circuit-builder</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                            <span class="ide-crumb current" id="ideCircuitBreadcrumbFile">untitled-circuit.qasm</span>
+                        </div>
+                    </div>
+                    <div id="circuitBuilderContainer" class="flex-1 overflow-hidden p-4 ide-circuit-canvas">
                         <div id="circuitBuilder" class="min-h-full">
                             <!-- Circuit will be rendered here -->
                         </div>
@@ -251,9 +251,9 @@
 
                 <!-- Right section (Generated code & results) -->
                 <div id="rightSection" class="flex flex-col min-h-0" style="width: 50%; min-width: 200px;">
-                    <div id="rightSectionTabs" class="flex border-b border-gray-800 bg-[#1a1a1a] shrink-0 overflow-x-auto">
+                    <div id="rightSectionTabs" class="flex border-b border-gray-800 bg-[#202020] shrink-0 overflow-x-auto">
                         <button type="button" data-tab="code" class="right-tab active px-4 py-2 text-sm font-medium whitespace-nowrap">
-                            Generated Code
+                            Generated QASM Code
                         </button>
                         <button type="button" data-tab="output" class="right-tab px-4 py-2 text-sm font-medium whitespace-nowrap">
                             Simulation Results
@@ -359,10 +359,11 @@
             <span class="ide-status-item" id="ideStatusLang">OpenQASM 3</span>
             <span class="ide-status-item">AerSimulator</span>
             <span class="ide-status-item" id="ideStatusShots">1024 shots</span>
-            <span class="ide-status-item">v1.2.0</span>
+            <span class="ide-status-item">v1.2.1</span>
         </div>
     </div>
 
+    <script src="{{ url_for('static', filename='js/circuit-viewport.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
     <script src="{{ url_for('static', filename='js/circuit-builder.js') }}"></script>
     <script src="{{ url_for('static', filename='js/window-controls.js') }}"></script>

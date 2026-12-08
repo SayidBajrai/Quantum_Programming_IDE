@@ -4,13 +4,66 @@
 
 Open [http://127.0.0.1:5010/home](http://127.0.0.1:5010/home) after starting the server. No cloud account and no quantum hardware are required. Simulation runs on your machine with Qiskit Aer.
 
-**Version 1.2.0** · December 2026 · [Sayid Bajrai Abdul Nasir](https://github.com/SayidBajrai/Quantum_Programming_IDE)
+**Version 1.2.1** · December 2026 · [Sayid Bajrai Abdul Nasir](https://github.com/SayidBajrai/Quantum_Programming_IDE)
+
+## Table of contents
+
+- [Screenshots](#screenshots)
+- [What you can do](#what-you-can-do)
+- [IDE shell](#ide-shell)
+  - [Compiler activity bar](#compiler-activity-bar)
+  - [Editor workspace](#editor-workspace)
+  - [Keyboard shortcuts](#keyboard-shortcuts)
+- [Home](#home)
+- [Compiler](#compiler)
+  - [Editing](#editing)
+  - [Live circuit diagram](#live-circuit-diagram)
+  - [Running a simulation](#running-a-simulation)
+  - [Quantum Lab and Analyze](#quantum-lab-and-analyze)
+  - [Quanta](#quanta)
+- [Circuit Builder](#circuit-builder)
+- [Languages](#languages)
+  - [OpenQASM 3](#openqasm-3)
+  - [Quanta](#quanta-1)
+- [Simulation model](#simulation-model)
+  - [Aer methods](#aer-methods)
+  - [Noise](#noise)
+  - [Metrics](#metrics)
+- [Examples](#examples)
+- [Files](#files)
+- [Installation](#installation)
+  - [Requirements](#requirements)
+  - [Windows setup](#windows-setup)
+  - [Manual setup](#manual-setup)
+  - [Tests](#tests)
+  - [Standalone executable](#standalone-executable)
+- [API reference](#api-reference)
+  - [Pages](#pages)
+  - [`POST /compile`](#post-compile)
+  - [`POST /analyze`](#post-analyze)
+  - [`POST /circuit-diagram`](#post-circuit-diagram)
+  - [`POST /download-circuit`](#post-download-circuit)
+  - [Quanta helpers](#quanta-helpers)
+  - [Saved programs](#saved-programs)
+  - [`POST /window-control`](#post-window-control)
+- [Architecture](#architecture)
+- [Repository layout](#repository-layout)
+- [Dependencies](#dependencies)
+- [Limitations](#limitations)
+- [Research and teaching](#research-and-teaching)
+- [Contributing](#contributing)
+- [License](#license)
+- [Citation](#citation)
+- [Acknowledgments](#acknowledgments)
+- [References](#references)
+- [Version history](#version-history)
+- [Contact](#contact)
 
 ## Screenshots
 
-Captured from Quanta Studio 1.2.0 in the dark theme at a 1440×900 desktop viewport.
+Captured from Quanta Studio 1.2.1 in the dark theme at a 1440×900 desktop viewport.
 
-**Home.** The dashboard, quick start, capability cards, and workspace sidebar.
+**Home.** The hero, quick-start destinations, environment strip, launch cards, and capabilities.
 
 ![Quanta Studio home page](resources/home.png)
 
@@ -22,7 +75,7 @@ Captured from Quanta Studio 1.2.0 in the dark theme at a 1440×900 desktop viewp
 
 ![Quanta Studio simulation results for the Bell state](resources/results.png)
 
-**Circuit Builder.** The gate palette, a Bell-pair template on the canvas, and the simulation panel.
+**Circuit Builder.** Gate palette open, Bell-pair template on the canvas, and generated QASM on the right.
 
 ![Quanta Studio circuit builder](resources/circuit.png)
 
@@ -34,11 +87,11 @@ Captured from Quanta Studio 1.2.0 in the dark theme at a 1440×900 desktop viewp
 | [Compiler](#compiler) (`/compiler`) | Edit OpenQASM 3 or Quanta, preview the circuit, simulate, debug, and inspect metrics |
 | [Circuit Builder](#circuit-builder) (`/circuit`) | Drag gates onto a canvas and generate OpenQASM 3 as you go |
 
-Everything shares one chrome: title bar, activity bar, sidebar, status bar, and dark/light theme.
+Everything shares the title bar, activity bar, status bar, and dark/light theme. The Compiler and Circuit Builder add a sidebar, while Home is a full-width dashboard.
 
 ## IDE shell
 
-The activity bar is the narrow strip on the left. Its top button collapses and expands the sidebar (`Ctrl+B`). Clicking the active panel button again also collapses the sidebar.
+The activity bar is the narrow strip on the left. On Home it navigates between Home, Compiler, and Circuit Builder. On the Compiler and Circuit Builder, its top button collapses and expands the sidebar (`Ctrl+B`), and clicking the active panel button again also collapses it.
 
 ### Compiler activity bar
 
@@ -51,7 +104,7 @@ The activity bar is the narrow strip on the left. Its top button collapses and e
 | Reference | Links to OpenQASM, Qiskit, the feature tour, and the circuit builder, plus the shortcut list |
 | Settings | Editor and workspace preferences stored in the browser |
 
-The title bar has **File**, **Edit**, **View**, **Run**, and **Help** menus, a command field (`Ctrl+K` / `Ctrl+Shift+P`), quick open (`Ctrl+P`), the theme toggle, and window controls. On Windows, `start_app.bat` opens a chromeless app window; minimize, maximize, and close then talk to the local server, which drives that window through the Win32 API. Those controls only act on the app window whose title matches the page, and only for requests from `127.0.0.1`.
+The title bar has **File**, **Edit**, **View**, **Run**, and **Help** menus, a command field (`Ctrl+K` / `Ctrl+Shift+P`), quick open (`Ctrl+P`), the theme toggle, and window controls. On Windows, `start_app.bat` opens a chromeless app window: drag the title bar to move it, drag any edge or corner to resize, double-click the title bar to maximise (or restore when already maximised), and use the minimise, maximise, and close buttons. The page talks to the local server, which drives that window through the Win32 API. Those actions only apply to the app window whose title matches the page, and only for requests from `127.0.0.1`.
 
 ### Editor workspace
 
@@ -89,11 +142,11 @@ On macOS the same chords use `Cmd` where Monaco binds `CtrlCmd`.
 `/home` is the session start page.
 
 - **Hero.** Opens the compiler, starts the feature tour (`START_HERE.qta` with debug on), or opens the circuit builder.
-- **Stats.** Two languages, seven Aer methods, 19 built-in examples, and a maximum of 100,000 shots.
+- **Quick start.** Six destinations: the guided tour, Bell state in OpenQASM 3, debug visualizers, Bloch sphere, structured QASM, and the visual circuit builder.
+- **Environment.** A compact strip showing the language pair, AerSimulator backend, seven methods, 19 examples, and version.
 - **Launch cards.** Bell state in OpenQASM 3, Quanta debug visualizers, and the visual builder.
 - **Capabilities.** Editor, reproducible simulation, diagrams, debug visualizers, metrics, and the workspace flow.
 - **Feature tour.** Each card deep-links into the compiler with an example, language, and tab already chosen.
-- **Sidebar.** Navigation, the same quick-start links, and an environment summary (languages, AerSimulator, method count, example count, version).
 
 ## Compiler
 
@@ -109,7 +162,7 @@ On macOS the same chords use `Cmd` where Monaco binds `CtrlCmd`.
 
 ### Live circuit diagram
 
-The diagram updates as you type. Standard gates, measurements, and user functions are color-coded to match the editor. If SVG rendering fails, the pane falls back to a text diagram. **Export PNG** downloads a high-resolution Pillow rendering (`POST /download-circuit`). **Refresh** forces a redraw.
+The diagram updates as you type. Standard gates, measurements, and user functions are color-coded to match the editor. If SVG rendering fails, the pane falls back to a text diagram. Scroll to zoom; hold the right mouse button to pan (double-click resets). **Export PNG** downloads a high-resolution Pillow rendering (`POST /download-circuit`). **Refresh** forces a redraw.
 
 ### Running a simulation
 
@@ -176,8 +229,9 @@ The activity bar has **Workspace**, **Gate Palette**, and **Reference**. The pal
 - Drop a gate on a qubit wire. Multi-qubit gates use the neighboring wires.
 - Drag a placed gate to another column. Parameterized gates keep their angle when moved.
 - Drag a gate into the red **DELETE** zone on the left to remove it.
-- **+ Qubit** and **− Qubit** change the register. **Clear** resets the canvas.
-- **Generated Code** shows the OpenQASM 3 the canvas produced, in a read-only Monaco editor. Copy or download that source, or save it into `Saved/`.
+- The tabs action row has **− Qubit** / **+ Qubit**, **Clear**, **Save**, and **Run**. Breadcrumbs sit above the canvas.
+- Scroll the canvas to zoom; hold the right mouse button to pan (double-click resets the view).
+- **Generated QASM Code** shows the OpenQASM 3 the canvas produced, in a read-only Monaco editor. Copy or download that source, or save it into `Saved/`.
 - **Run** simulates the generated program and shows the same histogram, Dirac table, and counts as the compiler.
 
 ## Languages
@@ -291,7 +345,7 @@ Path checks reject `..`, absolute paths, and empty names so file operations stay
 - Python 3.10 or newer
 - pip
 - A current Chrome, Edge, Firefox, or Safari
-- Windows 10/11 for `setup.bat`, `start.bat`, `start_app.bat`, and `compile.bat`. On Linux or macOS, use the manual steps.
+- Windows 10/11 for `setup.bat`, `start.bat`, `start_app.bat`, `compile.bat`, and `compile_app.bat`. On Linux or macOS, use the manual steps.
 
 Tailwind CSS is vendored. **Monaco Editor 0.45 is loaded from jsDelivr**, so the editor needs network access the first time, or a warm browser cache.
 
@@ -304,7 +358,7 @@ start.bat
 
 `setup.bat` creates `.venv` and installs `backend/requirements.txt`. `start.bat` serves the app at [http://127.0.0.1:5010](http://127.0.0.1:5010).
 
-`start_app.bat` is the desktop launcher. It starts the same server, opens a borderless app window, shows a splash screen, and stops the server when that window closes. A second launch focuses the existing window.
+`start_app.bat` is the desktop launcher. It starts the same server, opens a borderless app window, shows a splash screen, and stops the server when that window closes. A second launch focuses the existing window. It also registers a **Quanta Studio** shortcut in the Start menu and shows a notification-area icon for the running window, both using `resources/quanta.ico`.
 
 ### Manual setup
 
@@ -340,11 +394,21 @@ The script starts Flask if it is not already up, runs `test case/test_api.py`, i
 
 ### Standalone executable
 
+**Desktop app (like `start_app.bat`):**
+
+```batch
+compile_app.bat
+```
+
+That builds `dist/QuantaStudio.exe`, which uses the same desktop shell as `start_app.bat` (`desktop/start_app.ps1`): splash screen, tray icon, Start menu shortcut, borderless WebView2 window, and a local Flask server started as `QuantaStudio.exe --server`. Ship `dist/config.json` and `dist/resources/quanta.ico` beside the exe. Requires the [Microsoft Edge WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/) on the target PC.
+
+**Console server only:**
+
 ```batch
 compile.bat
 ```
 
-That installs PyInstaller if needed, cleans the previous build, and runs `QuantumIDE.spec`. The result is `dist/QuantumIDE.exe`. Double-click it. The UI is at `http://127.0.0.1:5010`, and saved files sit beside the executable.
+That installs PyInstaller if needed, cleans the previous build, and runs `QuantumIDE.spec` with `resources/quanta.ico` embedded as the executable icon. The result is `dist/QuantumIDE.exe` (plus `dist/resources/quanta.ico` for shortcuts). Double-click the exe. The UI is at `http://127.0.0.1:5010`, and saved files sit beside the executable.
 
 ```batch
 pyinstaller QuantumIDE.spec
@@ -469,7 +533,7 @@ Local Windows app window only. Rejects any client other than `127.0.0.1` or `::1
 {"action": "minimize", "title": "Quanta Studio - Quantum IDE"}
 ```
 
-`action` is one of `state`, `minimize`, `maximize`, `restore`, `toggle-maximize`, `close`. The server looks at the foreground window and acts only when its title equals `title` exactly, so a normal browser tab titled `… - Google Chrome` is left alone.
+`action` is one of `state`, `minimize`, `maximize`, `restore`, `toggle-maximize`, `close`, `drag`, and `resize`. `drag` starts the native move loop, while `resize` takes a `direction` (`top`, `bottom`, `left`, `right`, `top-left`, `top-right`, `bottom-left`, `bottom-right`) and follows the mouse until the button is released. The server looks at the foreground window and acts only when its title equals `title` exactly, so a normal browser tab titled `… - Google Chrome` is left alone.
 
 ## Architecture
 
@@ -485,7 +549,7 @@ Flask  backend/app.py
         ├── compiler/simulator.py     Aer, noise model, QASM 3 circuit build
         ├── compiler/quanta_helpers.py
         ├── compiler/debug_parser.py
-        └── utils/window_control.py   Win32 minimize / maximize / close
+        └── utils/window_control.py   Win32 move / resize / minimize / maximize / close
 ```
 
 OpenQASM 3 is not funneled through a lossy QASM 2 conversion first. `build_circuit_from_qasm3()` maps registers, expands `for` loops, records classical conditionals, and calls Qiskit gate methods. If that construction fails, the simulator tries `convert_qasm3_to_qasm2()` and `QuantumCircuit.from_qasm_str()`. Quanta prefers `quanta.run()` and then the Qiskit parser for metrics.
@@ -535,14 +599,22 @@ Quantum_Programming_IDE/
 │       │   ├── bloch-sphere.js
 │       │   └── tailwind.min.js
 │       ├── Saved/                 # examples and user programs
+│       ├── favicon.ico            # from resources/quanta.ico
 │       └── favicon.svg
-├── resources/                     # README screenshots
+├── resources/
+│   ├── quanta.ico                 # app / .exe / Start / tray icon
+│   └── *.png                      # README screenshots
 ├── config.json                    # Monaco token colors
 ├── setup.bat
 ├── start.bat
 ├── start_app.bat                  # desktop app window
 ├── testcase.bat
 ├── compile.bat
+├── compile_app.bat                 # desktop QuantaStudio.exe
+├── QuantaStudio.spec
+├── desktop/
+│   ├── quanta_studio.py            # QuantaStudio.exe entry (--server / shell)
+│   └── start_app.ps1               # shared WebView2 launcher (also used by start_app.bat)
 ├── QuantumIDE.spec
 ├── test case/
 │   ├── test_api.py
@@ -575,7 +647,7 @@ Frontend libraries in the repo: Tailwind (vendored) and the scripts listed above
 - **Circuit builder targets.** Multi-qubit gates attach to adjacent wires. You cannot pick an arbitrary target qubit from the palette.
 - **Parameters in the builder.** RX, RY, and RZ keep an angle when dragged. Editing that angle after placement is limited.
 - **Noise model.** One global probability, not a per-qubit calibration.
-- **Window controls.** Windows desktop launcher only. A normal browser tab does not minimize itself through `/window-control`.
+- **Window controls.** Moving and resizing by dragging the chrome, plus the minimise, maximise, and close buttons, work only in the Windows desktop launcher. A normal browser tab does not move or resize itself through `/window-control`.
 - **Monaco.** Requires the CDN (or a cached copy). The rest of the UI is local.
 - **Scale.** The builder and the statevector debugger are for teaching and small algorithms, not for circuits with dozens of qubits.
 
@@ -614,7 +686,7 @@ MIT License.
   author = {Sayid Bajrai Abdul Nasir},
   year = {2026},
   url = {https://github.com/SayidBajrai/Quantum_Programming_IDE},
-  version = {1.2.0}
+  version = {1.2.1}
 }
 ```
 
@@ -635,12 +707,19 @@ MIT License.
 
 ## Version history
 
+- **v1.2.1** (2026-12-08): Desktop packaging and circuit workspace polish
+  - `compile_app.bat` builds `QuantaStudio.exe` with the same WebView2 shell as `start_app.bat` (splash, tray, Start menu shortcut, borderless window); shared launcher in `desktop/start_app.ps1`
+  - App icon `resources/quanta.ico` for the exe, Start menu, tray, and favicon; dark theme surfaces use `#151515` / `#202020` / `#252525`
+  - Circuit diagram and circuit builder: scroll-wheel zoom and right-button pan
+  - Circuit Builder moves qubit / clear controls into the tabs action row and places breadcrumbs above the canvas
+  - README screenshots refreshed for the 1.2.1 dark UI
+
 - **v1.2.0** (2026-12-07): Quanta Studio IDE shell and reproducible simulation
   - Unified workspace on Home, Compiler, and Circuit Builder: title bar, activity bar, sidebar panels, editor tabs, command palette, quick open, problems, run log, and status bar
   - Activity bar order puts Workspace first. Circuit Builder adds Gate Palette and Reference. The sidebar toggle sits at the top of the activity bar (`Ctrl+B`)
   - Quantum Lab: seed, seven Aer methods, transpiler levels 0–3, and a depolarizing plus readout noise model
   - `POST /analyze` for metrics without a run. Compile responses include `metrics` and `backend`
-  - Desktop launcher `start_app.bat` and `POST /window-control` for the Windows app window
+  - Desktop launcher `start_app.bat` and `POST /window-control` for the Windows app window, with title-bar dragging, live edge resizing, and double-click maximise/restore
   - Home dashboard, feature tour, and 19-example gallery
 
 - **v1.1.6** (2026-06-07): Full Quanta 0.1.16 IDE integration batch
@@ -684,5 +763,5 @@ MIT License.
 
 ---
 
-**Version**: 1.2.0
-**Last updated**: 2026-12-07
+**Version**: 1.2.1
+**Last updated**: 2026-12-08

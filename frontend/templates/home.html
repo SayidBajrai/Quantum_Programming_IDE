@@ -6,21 +6,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quanta Studio - Home</title>
     <meta name="application-name" content="Quanta Studio">
+    <link rel="icon" href="{{ url_for('static', filename='favicon.ico') }}" sizes="any">
     <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
     <script src="{{ url_for('static', filename='js/tailwind.min.js') }}"></script>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ide.css') }}">
 </head>
 
-<body class="bg-[#0f0f0f] text-gray-100 app-shell ide-shell ide-home" data-theme="dark">
+<body class="bg-[#151515] text-gray-100 app-shell ide-shell ide-home dark-mode" data-theme="dark">
     <!-- ================================================================
          Title bar
          ================================================================ -->
-    <div id="topBar" class="bg-[#1a1a1a] border-b border-gray-800 px-2 py-2 ide-titlebar">
+    <div id="topBar" class="bg-[#252525] border-b border-gray-800 px-2 py-2 ide-titlebar">
         <div class="ide-titlebar-left">
             <div id="logoIcon" class="ide-brand-mark">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="12" cy="12" r="1" fill="#303030"></circle>
                     <path d="M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"></path>
                     <path d="M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"></path>
                 </svg>
@@ -44,7 +45,7 @@
         </div>
 
         <div class="ide-titlebar-right">
-            <span class="ide-version-badge">v1.2.0</span>
+            <span class="ide-version-badge">v1.2.1</span>
             <button id="themeToggle" class="ide-icon-btn" title="Toggle theme">
                 <span id="themeIcon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -72,11 +73,6 @@
          ================================================================ -->
     <div id="appLayout" class="ide-layout">
         <div id="ideActivityBar">
-            <button id="sidebarToggleDesktop" class="ide-activity-btn" title="Toggle sidebar (Ctrl+B)" aria-label="Toggle sidebar">
-                <svg id="sidebarToggleDesktopIcon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7"></path>
-                </svg>
-            </button>
             <a class="ide-activity-btn active" href="/home" title="Home">
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             </a>
@@ -87,61 +83,7 @@
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
             </a>
             <div class="ide-activity-spacer"></div>
-            <a class="ide-activity-btn" href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1" title="Feature tour">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
-            </a>
-            <button id="sidebarToggleMobile" class="ide-activity-btn" title="Toggle sidebar" aria-label="Toggle sidebar">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
-            </button>
         </div>
-
-        <aside id="sidebar" class="ide-sidebar">
-            <div class="ide-sidebar-header">
-                <div class="ide-sidebar-title">Quanta Studio</div>
-                <span class="ide-sidebar-subtitle">Workspace</span>
-            </div>
-
-            <div class="ide-sidebar-panel">
-                <div class="ide-panel-heading">Navigate</div>
-                <nav>
-                    <a href="/home" class="nav-item active">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                        <span>Home</span>
-                    </a>
-                    <a href="/compiler" class="nav-item">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg>
-                        <span>Compiler</span>
-                    </a>
-                    <a href="/circuit" class="nav-item">
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-                        <span>Circuit Builder</span>
-                    </a>
-                </nav>
-            </div>
-
-            <div class="ide-sidebar-panel">
-                <div class="ide-panel-heading">Quick start</div>
-                <div class="ide-quick-links">
-                    <a href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">★ Start here</a>
-                    <a href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output">Bell state · OpenQASM</a>
-                    <a href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">Debug visualizers</a>
-                    <a href="/compiler?example=bloch_sphere.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">Bloch sphere</a>
-                    <a href="/compiler?example=structured_qasm.qta&amp;lang=quanta&amp;tab=qasm">Structured QASM</a>
-                    <a href="/circuit">Visual circuit builder</a>
-                </div>
-            </div>
-
-            <div class="ide-sidebar-panel">
-                <div class="ide-panel-heading">Environment</div>
-                <div class="ide-env-list">
-                    <div><span>Languages</span><b>OpenQASM 3 · Quanta</b></div>
-                    <div><span>Backend</span><b>AerSimulator</b></div>
-                    <div><span>Methods</span><b>7 available</b></div>
-                    <div><span>Examples</span><b>19 built in</b></div>
-                    <div><span>Version</span><b>1.2.0</b></div>
-                </div>
-            </div>
-        </aside>
 
         <main id="homeMain" class="app-main ide-home-main">
             <section class="ide-hero">
@@ -165,12 +107,65 @@
                         </a>
                     </div>
                 </div>
-                <div class="ide-hero-stats">
-                    <div><b>2</b><span>languages</span></div>
-                    <div><b>7</b><span>Aer methods</span></div>
-                    <div><b>19</b><span>examples</span></div>
-                    <div><b>100k</b><span>max shots</span></div>
+                <div class="ide-hero-quick" aria-label="Quick start">
+                    <div class="ide-quick-head">
+                        <span class="ide-quick-title">Quick start</span>
+                        <span class="ide-quick-count">6 destinations</span>
+                    </div>
+                    <div class="ide-quick-list">
+                        <a class="ide-quick-link" href="/compiler?example=START_HERE.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">
+                            <span class="ide-quick-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                            </span>
+                            <span class="ide-quick-copy"><b>Start here</b><small>Guided feature tour</small></span>
+                            <svg class="ide-quick-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </a>
+                        <a class="ide-quick-link" href="/compiler?example=bell.qasm&amp;lang=openqasm3&amp;tab=output">
+                            <span class="ide-quick-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                            </span>
+                            <span class="ide-quick-copy"><b>Bell state</b><small>OpenQASM 3 example</small></span>
+                            <svg class="ide-quick-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </a>
+                        <a class="ide-quick-link" href="/compiler?example=debug_formats.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">
+                            <span class="ide-quick-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="10"></line><line x1="18" y1="20" x2="18" y2="4"></line><line x1="6" y1="20" x2="6" y2="16"></line></svg>
+                            </span>
+                            <span class="ide-quick-copy"><b>Debug visualizers</b><small>Print formats &amp; panels</small></span>
+                            <svg class="ide-quick-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </a>
+                        <a class="ide-quick-link" href="/compiler?example=bloch_sphere.qta&amp;lang=quanta&amp;tab=debug&amp;debug=1">
+                            <span class="ide-quick-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                            </span>
+                            <span class="ide-quick-copy"><b>Bloch sphere</b><small>3D state inspection</small></span>
+                            <svg class="ide-quick-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </a>
+                        <a class="ide-quick-link" href="/compiler?example=structured_qasm.qta&amp;lang=quanta&amp;tab=qasm">
+                            <span class="ide-quick-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                            </span>
+                            <span class="ide-quick-copy"><b>Structured QASM</b><small>Quanta gate definitions</small></span>
+                            <svg class="ide-quick-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </a>
+                        <a class="ide-quick-link" href="/circuit">
+                            <span class="ide-quick-icon">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+                            </span>
+                            <span class="ide-quick-copy"><b>Visual circuit builder</b><small>Drag-and-drop editor</small></span>
+                            <svg class="ide-quick-arrow" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </a>
+                    </div>
                 </div>
+            </section>
+
+            <section class="ide-env-bar" aria-label="Environment">
+                <span class="ide-env-bar-label">Environment</span>
+                <div class="ide-env-item"><span>Languages</span><b>OpenQASM 3 · Quanta</b></div>
+                <div class="ide-env-item"><span>Backend</span><b>AerSimulator</b></div>
+                <div class="ide-env-item"><span>Methods</span><b>7 available</b></div>
+                <div class="ide-env-item"><span>Examples</span><b>19 built in</b></div>
+                <div class="ide-env-item"><span>Version</span><b>1.2.1</b></div>
             </section>
 
             <section class="ide-launch-grid" aria-label="Start a session">
@@ -266,7 +261,7 @@
             </section>
 
             <p class="ide-home-footer">
-                19 examples in <code>frontend/static/Saved/</code> · Quanta Studio v1.2.0
+                19 examples in <code>frontend/static/Saved/</code> · Quanta Studio v1.2.1
             </p>
         </main>
     </div>
@@ -287,7 +282,7 @@
         <div class="ide-status-group">
             <span class="ide-status-item">AerSimulator</span>
             <span class="ide-status-item">OpenQASM 3 · Quanta</span>
-            <span class="ide-status-item">v1.2.0</span>
+            <span class="ide-status-item">v1.2.1</span>
         </div>
     </div>
 
