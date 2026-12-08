@@ -170,7 +170,7 @@ function initializeMonacoEditor() {
         return;
     }
     
-    require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
+    require.config({ paths: { vs: '/static/vendor/monaco/vs' } });
     
     require(['vs/editor/editor.main'], function () {
         // Register OpenQASM 3 language
@@ -351,6 +351,7 @@ function initializeMonacoEditor() {
                 refreshQuantaFunctionBrowser();
             }, 500);
             scheduleLiveDebug();
+            window.dispatchEvent(new CustomEvent('ide:buffer-changed'));
         });
 
         initExampleGallery();
@@ -648,6 +649,23 @@ async function loadExampleIntoEditor(filename, options: any = {}) {
 
 async function loadExampleFromUrl() {
     const params = new URLSearchParams(window.location.search);
+    // Shareable program: ?code=<base64url>&lang=openqasm3
+    const shared = params.get('code');
+    if (shared) {
+        try {
+            const padded = shared.replace(/-/g, '+').replace(/_/g, '/');
+            const json = decodeURIComponent(escape(atob(padded)));
+            const lang = params.get('lang') || 'openqasm3';
+            if (monacoEditor) {
+                monaco.editor.setModelLanguage(monacoEditor.getModel(), lang === 'quanta' ? 'quanta' : 'openqasm3');
+                monacoEditor.setValue(json);
+                if (codeFormatSelect) codeFormatSelect.value = lang;
+            }
+            return;
+        } catch (e) {
+            console.warn('Failed to decode shared code', e);
+        }
+    }
     const example = params.get('example');
     if (!example) return;
     const lang = params.get('lang') || undefined;
@@ -656,7 +674,22 @@ async function loadExampleFromUrl() {
     await loadExampleIntoEditor(example, { lang, tab, runDebug });
 }
 
+function buildShareableLink() {
+    if (!monacoEditor) return '';
+    const code = monacoEditor.getValue();
+    const lang = codeFormatSelect ? codeFormatSelect.value : 'openqasm3';
+    const b64 = btoa(unescape(encodeURIComponent(code)))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+    const url = new URL(window.location.href);
+    url.pathname = '/compiler';
+    url.search = `?code=${b64}&lang=${encodeURIComponent(lang)}`;
+    return url.toString();
+}
+
 window.loadExampleIntoEditor = loadExampleIntoEditor;
+window.buildShareableLink = buildShareableLink;
 
 async function updateCompileStats(code) {
     if (!compileStatsPanel) return;
@@ -1904,6 +1937,12 @@ async function runSimulation() {
     }
 
     try {
+        const lab = typeof (window as any).ideGetLabOptions === 'function'
+            ? (window as any).ideGetLabOptions()
+            : {};
+        const parameters = typeof (window as any).ideGetParameters === 'function'
+            ? (window as any).ideGetParameters()
+            : (lab.parameters || {});
         const response = await fetch('/compile', {
             method: 'POST',
             headers: {
@@ -1916,7 +1955,13 @@ async function runSimulation() {
                 seed: rawSeed === '' ? null : rawSeed,
                 method: method,
                 optimization_level: optimizationLevel,
-                noise_level: noiseLevel
+                noise_level: noiseLevel,
+                parameters,
+                noise_options: lab.noise_options || {},
+                mitigate_readout: !!lab.mitigate_readout,
+                zne: !!lab.zne,
+                compare_ideal: !!lab.compare_ideal,
+                hardware_backend: lab.hardware_backend || 'aer',
             })
         });
         
@@ -1960,11 +2005,12 @@ function displayResults(data) {
     
     // Wait a bit for DOM to update, then draw histogram
     setTimeout(() => {
-        drawHistogram(counts);
+        drawHistogram(counts, data.confidence_intervals);
     }, 10);
     
     // Populate table
-    populateCountsTable(counts, shots);
+    populateCountsTable(counts, shots, data.confidence_intervals);
+    renderComparisonPanel(data);
     if (statusIndicator) {
         statusIndicator.textContent = `Success · ${qubits}q · ${shots} shots`;
     }
@@ -1983,7 +2029,34 @@ function displayResults(data) {
     }
 }
 
-function drawHistogram(counts) {
+function renderComparisonPanel(data) {
+    let panel = document.getElementById('ideComparisonPanel');
+    if (!panel) {
+        const host = document.getElementById('resultsDisplay');
+        if (!host) return;
+        panel = document.createElement('div');
+        panel.id = 'ideComparisonPanel';
+        panel.className = 'mb-3 text-xs ide-mono';
+        host.insertBefore(panel, host.firstChild?.nextSibling || null);
+    }
+    const parts = [];
+    if (data.comparison) {
+        parts.push(
+            `Ideal↔noisy TV distance ${Number(data.comparison.total_variation_distance).toFixed(4)}` +
+            ` · classical fidelity ${Number(data.comparison.classical_fidelity).toFixed(4)}`
+        );
+    }
+    if (data.raw_counts && data.mitigated_counts) {
+        parts.push('Showing mitigated counts (raw retained in API response).');
+    }
+    if (data.zne) {
+        parts.push(`ZNE zero-noise estimate ${Number(data.zne.zero_noise_estimate).toFixed(4)}`);
+    }
+    panel.textContent = parts.join(' · ');
+    panel.classList.toggle('hidden', parts.length === 0);
+}
+
+function drawHistogram(counts, confidenceIntervals?) {
     const canvas = histogramCanvas;
     if (!canvas) return;
     
@@ -2040,6 +2113,25 @@ function drawHistogram(counts) {
         
         ctx.fillStyle = gradient;
         ctx.fillRect(x, y, barWidth - padding * 2, barHeight);
+
+        // Shot-noise Wilson CI whiskers (probability → count scale)
+        const ci = confidenceIntervals && confidenceIntervals[state];
+        if (ci && typeof ci.ci_low === 'number' && typeof ci.ci_high === 'number') {
+            const total = values.reduce((a, b) => a + b, 0) || 1;
+            const yLow = topPadding + chartHeight - (ci.ci_low * total / maxValue) * chartHeight;
+            const yHigh = topPadding + chartHeight - (ci.ci_high * total / maxValue) * chartHeight;
+            const midX = x + (barWidth - padding * 2) / 2;
+            ctx.strokeStyle = currentTheme === 'dark' ? '#e5e7eb' : '#111827';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(midX, yHigh);
+            ctx.lineTo(midX, yLow);
+            ctx.moveTo(midX - 4, yHigh);
+            ctx.lineTo(midX + 4, yHigh);
+            ctx.moveTo(midX - 4, yLow);
+            ctx.lineTo(midX + 4, yLow);
+            ctx.stroke();
+        }
         
         // State label at bottom
         ctx.fillStyle = textColor;
@@ -2059,7 +2151,7 @@ function drawHistogram(counts) {
     });
 }
 
-function populateCountsTable(counts, shots) {
+function populateCountsTable(counts, shots, confidenceIntervals?) {
     countsTableBody.innerHTML = '';
     
     const states = Object.keys(counts).sort();
@@ -2069,6 +2161,10 @@ function populateCountsTable(counts, shots) {
         const probability = ((count / shots) * 100).toFixed(2);
         // Format Dirac notation: |state⟩
         const diracNotation = `|${state}⟩`;
+        const ci = confidenceIntervals && confidenceIntervals[state];
+        const ciText = ci
+            ? ` [${(ci.ci_low * 100).toFixed(1)}–${(ci.ci_high * 100).toFixed(1)}%]`
+            : '';
         
         const row = document.createElement('tr');
         row.className = 'border-t border-gray-700';
@@ -2076,7 +2172,7 @@ function populateCountsTable(counts, shots) {
             <td class="px-4 py-2 font-mono">${state}</td>
             <td class="px-4 py-2 font-mono">${diracNotation}</td>
             <td class="px-4 py-2">${count}</td>
-            <td class="px-4 py-2">${probability}%</td>
+            <td class="px-4 py-2">${probability}%${ciText}</td>
         `;
         countsTableBody.appendChild(row);
     });

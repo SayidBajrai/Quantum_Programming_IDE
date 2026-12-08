@@ -89,8 +89,20 @@ def ensure_dependencies(root: str) -> None:
         run(npm + ['install'], root)
 
 
+def vendor_monaco(root: str) -> None:
+    """Copy Monaco AMD build into frontend/static/vendor for offline use."""
+    loader = os.path.join(root, 'frontend', 'static', 'vendor', 'monaco', 'vs', 'loader.js')
+    if os.path.isfile(loader):
+        return
+    ensure_dependencies(root)
+    script = os.path.join(root, 'scripts', 'vendor_monaco.mjs')
+    if os.path.isfile(script):
+        run(npm_cmd() + ['run', 'vendor:monaco'], root)
+
+
 def build_frontend(root: str) -> None:
     ensure_dependencies(root)
+    vendor_monaco(root)
     run(npm_cmd() + ['run', 'build:ts'], root)
 
 
@@ -122,6 +134,12 @@ def main(argv: list[str] | None = None) -> int:
     stale = needs_build(root)
     if args.check:
         return 1 if stale else 0
+
+    # Always ensure Monaco is vendored (offline editor), even when JS is fresh.
+    try:
+        vendor_monaco(root)
+    except Exception as exc:
+        print(f'WARNING: Could not vendor Monaco: {exc}', file=sys.stderr)
 
     if not args.force and not stale:
         if not args.quiet_ok:

@@ -36,6 +36,9 @@ frontend/static/js/*.js
 !frontend/static/js/tailwind.min.js
 frontend/static/js/*.map
 
+# Vendored Monaco (copied from node_modules by scripts/vendor_monaco.mjs)
+frontend/static/vendor/monaco/
+
 # Distribution / packaging
 # dist/
 build/

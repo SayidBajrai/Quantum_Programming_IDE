@@ -19,12 +19,92 @@ const gateDefinitions = {
     'rx': { name: 'RX', label: 'RX(θ)', singleQubit: true, hasParam: true, paramName: 'theta', color: '#10b981' },
     'ry': { name: 'RY', label: 'RY(θ)', singleQubit: true, hasParam: true, paramName: 'theta', color: '#10b981' },
     'rz': { name: 'RZ', label: 'RZ(θ)', singleQubit: true, hasParam: true, paramName: 'theta', color: '#10b981' },
+    'u': { name: 'U', label: 'U(θ,φ,λ)', singleQubit: true, hasParam: true, paramName: 'theta', color: '#10b981' },
     'cx': { name: 'CX', label: 'CX', singleQubit: false, color: '#10b981' },
     'cy': { name: 'CY', label: 'CY', singleQubit: false, color: '#10b981' },
     'cz': { name: 'CZ', label: 'CZ', singleQubit: false, color: '#10b981' },
     'swap': { name: 'SWAP', label: 'SWAP', singleQubit: false, color: '#10b981' },
+    'cp': { name: 'CP', label: 'CP(θ)', singleQubit: false, hasParam: true, paramName: 'theta', color: '#10b981' },
+    'rzz': { name: 'RZZ', label: 'RZZ(θ)', singleQubit: false, hasParam: true, paramName: 'theta', color: '#10b981' },
+    'ccx': { name: 'CCX', label: 'CCX', singleQubit: false, threeQubit: true, color: '#10b981' },
     'measure': { name: 'M', label: 'M', singleQubit: true, color: '#70ff98' }
 };
+
+const undoStack: any[] = [];
+const redoStack: any[] = [];
+const MAX_HISTORY = 50;
+
+function snapshotState() {
+    return JSON.parse(JSON.stringify(circuitState));
+}
+
+function pushHistory() {
+    undoStack.push(snapshotState());
+    if (undoStack.length > MAX_HISTORY) undoStack.shift();
+    redoStack.length = 0;
+}
+
+function undoCircuit() {
+    if (!undoStack.length) return;
+    redoStack.push(snapshotState());
+    const prev = undoStack.pop();
+    circuitState.qubits = prev.qubits;
+    circuitState.gates = prev.gates;
+    renderCircuit();
+    updateQASMCode();
+}
+
+function redoCircuit() {
+    if (!redoStack.length) return;
+    undoStack.push(snapshotState());
+    const next = redoStack.pop();
+    circuitState.qubits = next.qubits;
+    circuitState.gates = next.gates;
+    renderCircuit();
+    updateQASMCode();
+}
+
+function showParamPopover(gateDef: any, onDone: (params: any) => void) {
+    const existing = document.getElementById('cbParamPopover');
+    if (existing) existing.remove();
+    const pop = document.createElement('div');
+    pop.id = 'cbParamPopover';
+    pop.style.cssText = 'position:fixed;z-index:9999;left:50%;top:30%;transform:translateX(-50%);background:#1f1f1f;border:1px solid #374151;padding:12px 14px;border-radius:8px;min-width:240px;box-shadow:0 8px 24px rgba(0,0,0,.4)';
+    pop.innerHTML = `<div style="color:#e5e7eb;font-size:13px;margin-bottom:8px">${gateDef.label} parameters</div>`;
+    const fields: Record<string, HTMLInputElement> = {};
+    const names = gateDef.name === 'U' ? ['theta', 'phi', 'lam'] : [gateDef.paramName || 'theta'];
+    names.forEach((n) => {
+        const row = document.createElement('div');
+        row.style.marginBottom = '6px';
+        row.innerHTML = `<label style="color:#9ca3af;font-size:11px;display:block">${n}</label>`;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = 'pi/2';
+        input.style.cssText = 'width:100%;background:#111;border:1px solid #374151;color:#fff;padding:4px 6px;border-radius:4px';
+        fields[n] = input;
+        row.appendChild(input);
+        pop.appendChild(row);
+    });
+    const actions = document.createElement('div');
+    actions.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:8px';
+    const cancel = document.createElement('button');
+    cancel.textContent = 'Cancel';
+    cancel.className = 'ide-btn ide-btn-ghost';
+    cancel.onclick = () => pop.remove();
+    const ok = document.createElement('button');
+    ok.textContent = 'Apply';
+    ok.className = 'ide-btn';
+    ok.onclick = () => {
+        const params: any = {};
+        Object.keys(fields).forEach((k) => { params[k] = fields[k].value.trim() || 'pi/2'; });
+        pop.remove();
+        onDone(params);
+    };
+    actions.appendChild(cancel);
+    actions.appendChild(ok);
+    pop.appendChild(actions);
+    document.body.appendChild(pop);
+}
 
 // Global variables for circuit builder
 let circuitBuilderMonacoEditor = null;
@@ -644,12 +724,29 @@ function addGate(qubit, column, gateKey, gateDef, existingGateId = null) {
     }
     
     // Get parameter value if needed
-    let params = {};
+    let params: any = {};
     if (existingGateId === null && gateDef.hasParam) {
-        // New gate with parameter - prompt user
-        const paramValue = prompt(`Enter value for ${gateDef.paramName} (e.g., π/2, pi/2, 1.57, or pi/4):`, 'π/2');
-        if (paramValue === null || paramValue.trim() === '') return false; // User cancelled or empty
-        params[gateDef.paramName] = paramValue.trim();
+        // Parameter popover (async UX) — for drop path, use a quick default then allow edit
+        showParamPopover(gateDef, (chosen) => {
+            pushHistory();
+            const gateId = `gate_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+            let tq = targetQubit;
+            if (gateDef.threeQubit) {
+                tq = qubit + 2 < circuitState.qubits ? qubit + 2 : Math.max(0, qubit - 1);
+            }
+            circuitState.gates.push({
+                id: gateId,
+                qubit,
+                targetQubit: tq,
+                control2: gateDef.threeQubit ? qubit + 1 : undefined,
+                column,
+                gate: gateKey,
+                params: chosen,
+            });
+            renderCircuit();
+            updateQASMCode();
+        });
+        return true;
     } else if (existingGateId !== null) {
         // Moving existing gate - preserve parameters BEFORE removing the gate
         const oldGate = circuitState.gates.find(g => g.id === existingGateId);
@@ -666,16 +763,22 @@ function addGate(qubit, column, gateKey, gateDef, existingGateId = null) {
     
     // Generate unique ID for gate
     const gateId = existingGateId || `gate_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
+    if (gateDef.threeQubit && targetQubit == null) {
+        targetQubit = qubit + 2 < circuitState.qubits ? qubit + 2 : Math.max(0, qubit - 1);
+    }
     
     const gate = {
         id: gateId,
         qubit,
         targetQubit,
+        control2: gateDef.threeQubit ? qubit + 1 : undefined,
         column,
         gate: gateKey,
         params
     };
-    
+
+    if (existingGateId === null) pushHistory();
     circuitState.gates.push(gate);
     renderCircuit();
     updateQASMCode();
@@ -683,6 +786,7 @@ function addGate(qubit, column, gateKey, gateDef, existingGateId = null) {
 }
 
 function removeGate(gateId) {
+    pushHistory();
     circuitState.gates = circuitState.gates.filter(g => g.id !== gateId);
     renderCircuit();
     updateQASMCode();
@@ -982,14 +1086,28 @@ function buildOpenQasmCode() {
         gatesByColumn[column].forEach(gate => {
             const gateDef = gateDefinitions[gate.gate];
             let gateLine = '';
-            if (gateDef.singleQubit) {
+            if (gate.gate === 'measure') {
+                gateLine = `measure q[${gate.qubit}] -> c[${gate.qubit}];`;
+            } else if (gate.gate === 'u' && gate.params) {
+                const th = String(gate.params.theta || 'pi/2').replace(/π/g, 'pi');
+                const phi = String(gate.params.phi || '0').replace(/π/g, 'pi');
+                const lam = String(gate.params.lam || '0').replace(/π/g, 'pi');
+                gateLine = `u(${th}, ${phi}, ${lam}) q[${gate.qubit}];`;
+            } else if (gateDef.singleQubit) {
                 if (gate.params && Object.keys(gate.params).length > 0) {
                     const paramValue = gate.params[Object.keys(gate.params)[0]];
-                    let formattedParam = paramValue.replace(/π/g, 'pi').trim();
+                    let formattedParam = String(paramValue).replace(/π/g, 'pi').trim();
                     gateLine = `${gate.gate}(${formattedParam}) q[${gate.qubit}];`;
                 } else {
                     gateLine = `${gate.gate} q[${gate.qubit}];`;
                 }
+            } else if (gate.gate === 'ccx') {
+                const c2 = gate.control2 != null ? gate.control2 : gate.qubit + 1;
+                gateLine = `ccx q[${gate.qubit}], q[${c2}], q[${gate.targetQubit}];`;
+            } else if (gate.gate === 'cp' || gate.gate === 'rzz') {
+                const paramValue = gate.params && gate.params.theta != null ? gate.params.theta : 'pi/2';
+                const formattedParam = String(paramValue).replace(/π/g, 'pi').trim();
+                gateLine = `${gate.gate}(${formattedParam}) q[${gate.qubit}], q[${gate.targetQubit}];`;
             } else if (gate.gate === 'swap') {
                 gateLine = `swap q[${gate.qubit}], q[${gate.targetQubit}];`;
             } else {
@@ -1056,7 +1174,7 @@ function initializeMonacoEditor() {
     const codeEditorContainer = document.getElementById('codeEditor');
     if (!codeEditorContainer) return;
     
-    require.config({ paths: { vs: 'https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs' } });
+    require.config({ paths: { vs: '/static/vendor/monaco/vs' } });
     
     require(['vs/editor/editor.main'], function () {
         // Register OpenQASM 3 language (reuse from app.js if available)
@@ -1200,10 +1318,77 @@ function setupCircuitEventListeners() {
     }
     
     // Clear circuit button
+    document.getElementById('undoCircuitBtn')?.addEventListener('click', () => undoCircuit());
+    document.getElementById('redoCircuitBtn')?.addEventListener('click', () => redoCircuit());
+    document.addEventListener('keydown', (e) => {
+        if (!isCircuitBuilderPage) return;
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+            e.preventDefault();
+            undoCircuit();
+        }
+        if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+            e.preventDefault();
+            redoCircuit();
+        }
+    });
+
+    document.getElementById('importQasmBtn')?.addEventListener('click', async () => {
+        const code = circuitBuilderMonacoEditor ? circuitBuilderMonacoEditor.getValue() : '';
+        if (!code.trim()) {
+            alert('Paste or generate QASM in the editor first, then Import.');
+            return;
+        }
+        try {
+            const res = await fetch('/builder/parse', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code, language: 'openqasm3' }),
+            });
+            const data = await res.json();
+            if (!data.success) {
+                alert(data.error || 'Import failed');
+                return;
+            }
+            pushHistory();
+            circuitState.qubits = data.qubits || 2;
+            circuitState.gates = data.gates || [];
+            renderCircuit();
+            updateQASMCode();
+        } catch (err: any) {
+            alert(err.message || String(err));
+        }
+    });
+
+    async function exportFormat(fmt: string) {
+        const code = buildOpenQasmCode();
+        const res = await fetch('/builder/export', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code, format: fmt, language: 'openqasm3' }),
+        });
+        const data = await res.json();
+        if (!data.success) {
+            alert(data.error || 'Export failed');
+            return;
+        }
+        const blob = new Blob([data.content], {
+            type: fmt === 'svg' ? 'image/svg+xml' : 'text/plain',
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fmt === 'svg' ? 'circuit.svg' : fmt === 'python' ? 'circuit.py' : 'circuit.tex';
+        a.click();
+        URL.revokeObjectURL(a.href);
+    }
+    document.getElementById('exportPythonBtn')?.addEventListener('click', () => exportFormat('python'));
+    document.getElementById('exportSvgBtn')?.addEventListener('click', () => exportFormat('svg'));
+    document.getElementById('exportLatexBtn')?.addEventListener('click', () => exportFormat('latex'));
+
     const clearCircuitBtn = document.getElementById('clearCircuitBtn');
     if (clearCircuitBtn) {
         clearCircuitBtn.addEventListener('click', () => {
             if (confirm('Clear the entire circuit?')) {
+                pushHistory();
                 circuitState.gates = [];
                 renderCircuit();
                 updateQASMCode();

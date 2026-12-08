@@ -110,14 +110,32 @@ def convert_qasm3_to_qasm2(qasm3_code: str) -> str:
     
     return qasm2_code
 
-def build_noise_model(noise_level: float = 0.0):
-    """Build a simple depolarizing + readout noise model.
+def build_noise_model(noise_level: float = 0.0, noise_options: dict | None = None):
+    """Build a noise model from the simple p slider and optional rich options.
 
-    noise_level is the single-qubit depolarizing probability. Two-qubit
-    gates receive a higher error rate (capped at 0.5) and readout errors use
-    the same probability, which is a useful first-order model for NISQ
-    hardware studies.
+    When ``noise_options`` is provided (T1/T2, per-gate rates, fake backend),
+    prefer ``compiler.noise_models.build_noise_model``. Otherwise keep the
+    original depolarizing + readout model for backward compatibility.
     """
+    options = noise_options or {}
+    if any(
+        options.get(k) not in (None, "", {}, [])
+        for k in ("t1", "t2", "readout_error", "one_qubit_error", "two_qubit_error", "per_qubit", "fake_backend")
+    ):
+        from compiler.noise_models import build_noise_model as build_rich
+
+        return build_rich(
+            noise_level,
+            t1=options.get("t1"),
+            t2=options.get("t2"),
+            gate_time=float(options.get("gate_time", 100e-9) or 100e-9),
+            readout_error=options.get("readout_error"),
+            one_qubit_error=options.get("one_qubit_error"),
+            two_qubit_error=options.get("two_qubit_error"),
+            per_qubit=options.get("per_qubit"),
+            fake_backend=options.get("fake_backend"),
+        )
+
     from qiskit_aer.noise import NoiseModel, ReadoutError, depolarizing_error
 
     try:
@@ -177,31 +195,33 @@ def simulate(
     method: str = "automatic",
     optimization_level: int = 1,
     noise_level: float = 0.0,
+    noise_options: dict | None = None,
+    parameter_values: dict | None = None,
+    allow_unbound: bool = False,
 ):
     """
     Simulate a quantum circuit and return measurement results.
 
-    Args:
-        circuit: Qiskit QuantumCircuit
-        shots: Number of simulation shots
-        seed: Optional simulator seed for reproducible runs
-        method: Aer simulation method (automatic, statevector, density_matrix, ...)
-        optimization_level: Transpiler optimization level (0-3)
-        noise_level: Optional depolarizing noise probability
-
-    Returns:
-        Dictionary of measurement counts
+    Unbound parameters are no longer silently filled with π/2. Pass
+    ``parameter_values`` from the IDE parameter panel, or set
+    ``allow_unbound=True`` only for diagram / analyze paths that need a
+    temporary numeric stand-in.
     """
     try:
+        from compiler.limits import clamp_shots, enforce_circuit_limits
+
+        shots = clamp_shots(shots)
+        enforce_circuit_limits(circuit)
+
         # Check if circuit has measurements
         if not circuit.num_clbits > 0 or len(circuit.data) == 0:
             raise SimulationError("Circuit has no measurements. Add measurement operations before simulating.")
-        
+
         # Check if there are any measurement operations
         has_measurements = any(instruction.operation.name == 'measure' for instruction in circuit.data)
         if not has_measurements:
             raise SimulationError("Circuit has no measurement operations. Add 'measure' statements before simulating.")
-        
+
         if method not in SUPPORTED_METHODS:
             method = "automatic"
         try:
@@ -213,7 +233,7 @@ def simulate(
         except (TypeError, ValueError):
             noise_level = 0.0
 
-        noise_model = build_noise_model(noise_level)
+        noise_model = build_noise_model(noise_level, noise_options)
         sim_options = {"method": method}
         if seed is not None:
             try:
@@ -221,31 +241,34 @@ def simulate(
             except (TypeError, ValueError):
                 pass
         sim = AerSimulator(**sim_options, noise_model=noise_model)
-        
-        # Check if circuit has parameters that need to be bound
+
         if circuit.parameters:
-            # Bind default values for parameters before transpilation
-            # Use pi/2 as default (common in quantum gates like ry, rz)
+            from compiler.variational import bind_parameters
             import math
-            from qiskit.circuit import Parameter
-            parameter_binds = {}
-            for param in circuit.parameters:
-                # Use pi/2 as a reasonable default for quantum gate parameters
-                parameter_binds[param] = math.pi / 2.0
-            # Bind parameters to the circuit
-            circuit = circuit.assign_parameters(parameter_binds)
-        
+
+            if parameter_values:
+                circuit = bind_parameters(circuit, parameter_values, require_all=not allow_unbound)
+            elif allow_unbound:
+                circuit = circuit.assign_parameters({p: math.pi / 2.0 for p in circuit.parameters})
+            else:
+                names = [str(getattr(p, "name", p)) for p in circuit.parameters]
+                raise SimulationError(
+                    "Unbound parameters: "
+                    + ", ".join(names)
+                    + ". Set them in the parameter panel or pass `parameters` in the request."
+                )
+
         # Transpile for the simulator
         transpiled_circuit = transpile(circuit, sim, optimization_level=optimization_level)
         # Run simulation
         job = sim.run(transpiled_circuit, shots=shots)
-        
+
         result = job.result()
         counts = result.get_counts()
-        
+
         if not counts:
             raise SimulationError("Simulation completed but returned no counts. Check that measurements are properly configured.")
-        
+
         return counts
     except SimulationError:
         raise
