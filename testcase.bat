@@ -24,6 +24,13 @@ if errorlevel 1 (
     exit /b 1
 )
 
+echo Ensuring frontend JS is built from TypeScript...
+python scripts\ensure_frontend.py
+if errorlevel 1 (
+    echo ERROR: Frontend build failed. Install Node.js 18+ and re-run setup.bat
+    exit /b 1
+)
+
 netstat -ano | findstr /R /C:":5010 .*LISTENING" >nul 2>&1
 if errorlevel 1 (
     echo Starting temporary Flask server...

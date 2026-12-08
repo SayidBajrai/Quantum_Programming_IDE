@@ -24,6 +24,14 @@ if errorlevel 1 (
     exit /b 1
 )
 
+echo Ensuring frontend JS is built from TypeScript...
+python scripts\ensure_frontend.py
+if errorlevel 1 (
+    echo ERROR: Frontend build failed. Install Node.js 18+ and re-run setup.bat
+    pause
+    exit /b 1
+)
+
 REM Change to backend directory
 cd backend
 if errorlevel 1 (

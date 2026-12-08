@@ -35,6 +35,7 @@ Open [http://127.0.0.1:5010/home](http://127.0.0.1:5010/home) after starting the
   - [Requirements](#requirements)
   - [Windows setup](#windows-setup)
   - [Manual setup](#manual-setup)
+  - [Frontend (TypeScript)](#frontend-typescript)
   - [Tests](#tests)
   - [Standalone executable](#standalone-executable)
 - [API reference](#api-reference)
@@ -342,12 +343,14 @@ Path checks reject `..`, absolute paths, and empty names so file operations stay
 
 ### Requirements
 
-- Python 3.10 or newer
-- pip
-- A current Chrome, Edge, Firefox, or Safari
-- Windows 10/11 for `setup.bat`, `start.bat`, `start_app.bat`, `compile.bat`, and `compile_app.bat`. On Linux or macOS, use the manual steps.
+| Tool | Needed for |
+|------|------------|
+| Python 3.10+ and pip | Backend, simulation, and packaging |
+| **Node.js 18+** and npm | Compiling `frontend/src` TypeScript → `frontend/static/js` |
+| Chrome, Edge, Firefox, or Safari | Browser UI when not using the desktop shell |
+| Windows 10/11 | `setup.bat`, `start.bat`, `start_app.bat`, `compile.bat`, `compile_app.bat` |
 
-Tailwind CSS is vendored. **Monaco Editor 0.45 is loaded from jsDelivr**, so the editor needs network access the first time, or a warm browser cache.
+On Linux or macOS, use the [manual setup](#manual-setup) steps. Tailwind CSS is vendored as `frontend/static/js/tailwind.min.js`. **Monaco Editor 0.45** loads from jsDelivr, so the editor needs network access the first time (or a warm browser cache). Application UI code is TypeScript only; generated `.js` files are gitignored and rebuilt on setup/start.
 
 ### Windows setup
 
@@ -356,9 +359,9 @@ setup.bat
 start.bat
 ```
 
-`setup.bat` creates `.venv` and installs `backend/requirements.txt`. `start.bat` serves the app at [http://127.0.0.1:5010](http://127.0.0.1:5010).
+`setup.bat` creates `.venv`, installs `backend/requirements.txt`, runs `npm` install when needed, and builds the frontend from TypeScript. `start.bat` rebuilds the frontend if sources are missing or stale, then serves the app at [http://127.0.0.1:5010](http://127.0.0.1:5010).
 
-`start_app.bat` is the desktop launcher. It starts the same server, opens a borderless app window, shows a splash screen, and stops the server when that window closes. A second launch focuses the existing window. It also registers a **Quanta Studio** shortcut in the Start menu and shows a notification-area icon for the running window, both using `resources/quanta.ico`.
+`start_app.bat` is the desktop launcher. It builds the frontend if needed, starts the same server, opens a borderless app window, shows a splash screen, and stops the server when that window closes. A second launch focuses the existing window. It also registers a **Quanta Studio** shortcut in the Start menu and shows a notification-area icon for the running window, both using `resources/quanta.ico`.
 
 ### Manual setup
 
@@ -376,11 +379,38 @@ source .venv/bin/activate
 
 ```bash
 pip install -r backend/requirements.txt
+npm install
+python scripts/ensure_frontend.py --force
 cd backend
 python app.py
 ```
 
-Flask listens on `0.0.0.0:5010` with the debugger enabled when you launch `app.py` directly.
+Flask listens on `0.0.0.0:5010` with the debugger enabled when you launch `app.py` directly. Importing the app also rebuilds stale frontend assets when Node.js is available.
+
+### Frontend (TypeScript)
+
+Edit sources under `frontend/src/`. Do not hand-edit generated files in `frontend/static/js/` (except the vendored `tailwind.min.js`).
+
+| Command | Purpose |
+|---------|---------|
+| `python scripts/ensure_frontend.py` | Build only when outputs are missing or older than the TypeScript sources |
+| `python scripts/ensure_frontend.py --force` | Always rebuild |
+| `npm run build:ts` | esbuild compile (`frontend/src` → `frontend/static/js`) |
+| `npm run watch:ts` | Rebuild on change (with source maps) |
+| `npm run typecheck` | `tsc --noEmit` |
+
+`setup.bat`, `start.bat`, `start_app.bat`, `compile.bat`, `compile_app.bat`, `testcase.bat`, and `backend/app.py` all call `scripts/ensure_frontend.py`. Classic `<script>` tags in the HTML templates still load `.js` from `frontend/static/js/`; that folder is produced by the build, not checked into git.
+
+| Source (`frontend/src`) | Loaded on |
+|-------------------------|-----------|
+| `app.ts` | Home, Compiler, Circuit Builder |
+| `ide-shell.ts` | Compiler |
+| `circuit-builder.ts` | Circuit Builder |
+| `circuit-viewport.ts` | Compiler, Circuit Builder |
+| `window-controls.ts` | Home, Compiler, Circuit Builder |
+| `quanta-intellisense.ts`, `quanta-doc-template.ts`, `quanta-snippets.ts`, `quanta-symbol-convert.ts` | Compiler (Quanta) |
+| `debug-visualizers.ts`, `bloch-sphere.ts` | Compiler (debug) |
+| `global.d.ts` | Ambient Monaco / `window` typings (not emitted) |
 
 ### Tests
 
@@ -390,9 +420,11 @@ From the repository root:
 testcase.bat
 ```
 
-The script starts Flask if it is not already up, runs `test case/test_api.py`, installs Playwright on the first run, runs `test case/test_ui.mjs`, and then stops a server it started. See [`test case/README.md`](test%20case/README.md) to run the stages separately.
+The script builds the frontend if needed, starts Flask if it is not already up, runs `test case/test_api.py`, installs Playwright on the first run, runs `test case/test_ui.mjs`, and then stops a server it started. See [`test case/README.md`](test%20case/README.md) to run the stages separately.
 
 ### Standalone executable
+
+Packaging runs a TypeScript frontend build first, then embeds the generated `frontend/static/js` into the executable. People who only run the `.exe` do **not** need Node.js.
 
 **Desktop app (like `start_app.bat`):**
 
@@ -408,9 +440,10 @@ That builds `dist/QuantaStudio.exe`, which uses the same desktop shell as `start
 compile.bat
 ```
 
-That installs PyInstaller if needed, cleans the previous build, and runs `QuantumIDE.spec` with `resources/quanta.ico` embedded as the executable icon. The result is `dist/QuantumIDE.exe` (plus `dist/resources/quanta.ico` for shortcuts). Double-click the exe. The UI is at `http://127.0.0.1:5010`, and saved files sit beside the executable.
+That installs PyInstaller if needed, builds the frontend, cleans the previous build, and runs `QuantumIDE.spec` with `resources/quanta.ico` embedded as the executable icon. The result is `dist/QuantumIDE.exe` (plus `dist/resources/quanta.ico` for shortcuts). Double-click the exe. The UI is at `http://127.0.0.1:5010`, and saved files sit beside the executable.
 
 ```batch
+python scripts/ensure_frontend.py --force
 pyinstaller QuantumIDE.spec
 ```
 
@@ -538,8 +571,10 @@ Local Windows app window only. Rejects any client other than `127.0.0.1` or `::1
 ## Architecture
 
 ```
+frontend/src/*.ts  ──esbuild──►  frontend/static/js/*.js
+                                      │
 browser (Home / Compiler / Circuit Builder)
-    Monaco, ide-shell.js, app.js, circuit-builder.js
+    Monaco + compiled TypeScript modules
         │  REST
         ▼
 Flask  backend/app.py
@@ -552,7 +587,7 @@ Flask  backend/app.py
         └── utils/window_control.py   Win32 move / resize / minimize / maximize / close
 ```
 
-OpenQASM 3 is not funneled through a lossy QASM 2 conversion first. `build_circuit_from_qasm3()` maps registers, expands `for` loops, records classical conditionals, and calls Qiskit gate methods. If that construction fails, the simulator tries `convert_qasm3_to_qasm2()` and `QuantumCircuit.from_qasm_str()`. Quanta prefers `quanta.run()` and then the Qiskit parser for metrics.
+`scripts/ensure_frontend.py` keeps the compiled JS in sync whenever you set up, start, test, or package from source. OpenQASM 3 is not funneled through a lossy QASM 2 conversion first. `build_circuit_from_qasm3()` maps registers, expands `for` loops, records classical conditionals, and calls Qiskit gate methods. If that construction fails, the simulator tries `convert_qasm3_to_qasm2()` and `QuantumCircuit.from_qasm_str()`. Quanta prefers `quanta.run()` and then the Qiskit parser for metrics.
 
 Custom exceptions:
 
@@ -564,7 +599,7 @@ Custom exceptions:
 ```
 Quantum_Programming_IDE/
 ├── backend/
-│   ├── app.py
+│   ├── app.py                     # Flask app; rebuilds stale frontend on import
 │   ├── requirements.txt
 │   ├── compiler/
 │   │   ├── parser.py
@@ -577,6 +612,19 @@ Quantum_Programming_IDE/
 │       ├── errors.py
 │       └── window_control.py
 ├── frontend/
+│   ├── src/                       # TypeScript sources (edit these)
+│   │   ├── app.ts
+│   │   ├── ide-shell.ts
+│   │   ├── circuit-builder.ts
+│   │   ├── circuit-viewport.ts
+│   │   ├── window-controls.ts
+│   │   ├── quanta-intellisense.ts
+│   │   ├── quanta-doc-template.ts
+│   │   ├── quanta-snippets.ts
+│   │   ├── quanta-symbol-convert.ts
+│   │   ├── debug-visualizers.ts
+│   │   ├── bloch-sphere.ts
+│   │   └── global.d.ts
 │   ├── templates/
 │   │   ├── home.html
 │   │   ├── compiler.html
@@ -586,40 +634,29 @@ Quantum_Programming_IDE/
 │       ├── css/
 │       │   ├── styles.css
 │       │   └── ide.css
-│       ├── js/
-│       │   ├── app.js
-│       │   ├── ide-shell.js
-│       │   ├── circuit-builder.js
-│       │   ├── window-controls.js
-│       │   ├── quanta-intellisense.js
-│       │   ├── quanta-doc-template.js
-│       │   ├── quanta-snippets.js
-│       │   ├── quanta-symbol-convert.js
-│       │   ├── debug-visualizers.js
-│       │   ├── bloch-sphere.js
+│       ├── js/                    # generated at build/start (gitignored except tailwind)
 │       │   └── tailwind.min.js
 │       ├── Saved/                 # examples and user programs
-│       ├── favicon.ico            # from resources/quanta.ico
+│       ├── favicon.ico
 │       └── favicon.svg
 ├── resources/
-│   ├── quanta.ico                 # app / .exe / Start / tray icon
-│   └── *.png                      # README screenshots
-├── config.json                    # Monaco token colors
-├── setup.bat
-├── start.bat
-├── start_app.bat                  # desktop app window
-├── testcase.bat
-├── compile.bat
-├── compile_app.bat                 # desktop QuantaStudio.exe
-├── QuantaStudio.spec
+│   ├── quanta.ico
+│   └── *.png
+├── config.json
+├── package.json                   # TypeScript / esbuild toolchain
+├── package-lock.json
+├── tsconfig.json
+├── scripts/
+│   ├── build-ts.mjs               # esbuild: frontend/src → static/js
+│   ├── ensure_frontend.py         # rebuild when TS is missing or stale
+│   └── build-frontend.bat
 ├── desktop/
-│   ├── quanta_studio.py            # QuantaStudio.exe entry (--server / shell)
-│   └── start_app.ps1               # shared WebView2 launcher (also used by start_app.bat)
-├── QuantumIDE.spec
+│   ├── quanta_studio.py
+│   └── start_app.ps1
+├── setup.bat / start.bat / start_app.bat / stop.bat
+├── testcase.bat / compile.bat / compile_app.bat
+├── QuantaStudio.spec / QuantumIDE.spec
 ├── test case/
-│   ├── test_api.py
-│   ├── test_ui.mjs
-│   └── README.md
 └── README.md
 ```
 
@@ -636,9 +673,10 @@ Quantum_Programming_IDE/
 | Matplotlib ≥ 3.7 | Diagram rendering |
 | Pillow ≥ 10 | PNG export |
 | pylatexenc | Gate text drawing |
-| PyInstaller | Optional `QuantumIDE.exe` |
+| PyInstaller | Optional `QuantumIDE.exe` / `QuantaStudio.exe` |
+| Node.js 18+, TypeScript, esbuild | Build `frontend/src` into browser scripts |
 
-Frontend libraries in the repo: Tailwind (vendored) and the scripts listed above. Monaco is loaded from the jsDelivr CDN at runtime.
+Frontend runtime: vendored Tailwind, Monaco from jsDelivr, and application scripts compiled from TypeScript. Packaged `.exe` builds embed that compiled output, so binary users do not need Node.js.
 
 ## Limitations
 
@@ -648,7 +686,8 @@ Frontend libraries in the repo: Tailwind (vendored) and the scripts listed above
 - **Parameters in the builder.** RX, RY, and RZ keep an angle when dragged. Editing that angle after placement is limited.
 - **Noise model.** One global probability, not a per-qubit calibration.
 - **Window controls.** Moving and resizing by dragging the chrome, plus the minimise, maximise, and close buttons, work only in the Windows desktop launcher. A normal browser tab does not move or resize itself through `/window-control`.
-- **Monaco.** Requires the CDN (or a cached copy). The rest of the UI is local.
+- **Monaco.** Requires the CDN (or a cached copy). The rest of the UI is local once the TypeScript frontend has been built.
+- **Node.js for source builds.** Cloning and running from source needs Node.js 18+ so `ensure_frontend.py` can compile the UI. Packaged executables already include the compiled scripts.
 - **Scale.** The builder and the statevector debugger are for teaching and small algorithms, not for circuits with dozens of qubits.
 
 ## Research and teaching
@@ -669,10 +708,11 @@ Useful contributions:
 - More OpenQASM 3 constructs in the direct circuit builder
 - Richer circuit-builder editing (arbitrary controls, parameter popovers)
 - Additional Quanta examples and tour cards
+- Frontend TypeScript improvements under `frontend/src/` (run `npm run typecheck` and `npm run build:ts`)
 - Tests in `test case/` for new API fields
 - Documentation corrections against the running UI
 
-Keep changes covered by `testcase.bat` when they touch parsing, simulation, or the pages.
+Keep changes covered by `testcase.bat` when they touch parsing, simulation, or the pages. Change TypeScript sources, not generated `frontend/static/js/*.js` files.
 
 ## License
 
@@ -707,7 +747,9 @@ MIT License.
 
 ## Version history
 
-- **v1.2.1** (2026-12-08): Desktop packaging and circuit workspace polish
+- **v1.2.1** (2026-12-08): Desktop packaging, circuit workspace polish, and TypeScript frontend
+  - Frontend application scripts moved to `frontend/src/*.ts`; esbuild + `scripts/ensure_frontend.py` generate `frontend/static/js` on setup/start/test/package
+  - Compiled app JS is gitignored (vendored `tailwind.min.js` remains); Node.js 18+ required for source builds, not for packaged `.exe` users
   - `compile_app.bat` builds `QuantaStudio.exe` with the same WebView2 shell as `start_app.bat` (splash, tray, Start menu shortcut, borderless window); shared launcher in `desktop/start_app.ps1`
   - App icon `resources/quanta.ico` for the exe, Start menu, tray, and favicon; dark theme surfaces use `#151515` / `#202020` / `#252525`
   - Circuit diagram and circuit builder: scroll-wheel zoom and right-button pan

@@ -31,6 +31,11 @@ Thumbs.db
 test case/node_modules/
 node_modules/
 
+# Compiled frontend (built from frontend/src TypeScript)
+frontend/static/js/*.js
+!frontend/static/js/tailwind.min.js
+frontend/static/js/*.map
+
 # Distribution / packaging
 # dist/
 build/

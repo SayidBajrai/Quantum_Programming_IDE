@@ -37,6 +37,14 @@ if errorlevel 1 (
     )
 )
 
+echo Building frontend from TypeScript before packaging...
+python scripts\ensure_frontend.py --force
+if errorlevel 1 (
+    echo ERROR: Frontend build failed. Install Node.js 18+ and re-run setup.bat
+    pause
+    exit /b 1
+)
+
 REM Clean previous builds
 echo Cleaning previous builds...
 if exist build rmdir /s /q build

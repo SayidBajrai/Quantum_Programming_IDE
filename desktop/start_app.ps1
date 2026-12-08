@@ -877,6 +877,14 @@ public class QuantaJob {
             if (-not (Test-Path -LiteralPath $python) -or -not (Test-Path -LiteralPath (Join-Path $backend 'app.py'))) {
                 throw "The Python environment was not found.`n`nRun setup.bat in the Quanta Studio folder, then start the app again."
             }
+            Set-Status 'Building frontend'
+            $ensureFrontend = Join-Path $root 'scripts\ensure_frontend.py'
+            if (Test-Path -LiteralPath $ensureFrontend) {
+                & $python $ensureFrontend --quiet-ok
+                if ($LASTEXITCODE -ne 0) {
+                    throw "The TypeScript frontend could not be built.`n`nInstall Node.js 18+ from https://nodejs.org/ and run setup.bat again."
+                }
+            }
             $logs = Start-QuantaServer $python $backend $logDir
         }
         if (-not (Wait-QuantaServer $logs $shownAt)) { return }
