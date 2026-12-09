@@ -77,16 +77,44 @@ def npm_cmd() -> list[str]:
     return [npm]
 
 
-def ensure_dependencies(root: str) -> None:
+# Packages required to build/vendor the frontend (must match package.json).
+REQUIRED_NPM_PACKAGES = ('esbuild', 'monaco-editor', 'typescript')
+
+
+def dependencies_ok(root: str) -> bool:
+    """True when required frontend npm packages are present (not just node_modules/)."""
     node_modules = os.path.join(root, 'node_modules')
-    package_lock = os.path.join(root, 'package-lock.json')
+    if not os.path.isdir(node_modules):
+        return False
+    for pkg in REQUIRED_NPM_PACKAGES:
+        if not os.path.isfile(os.path.join(node_modules, pkg, 'package.json')):
+            return False
+    return True
+
+
+def ensure_dependencies(root: str) -> None:
     npm = npm_cmd()
-    if os.path.isdir(node_modules):
+    if dependencies_ok(root):
         return
+    package_lock = os.path.join(root, 'package-lock.json')
+    package_json = os.path.join(root, 'package.json')
+    if not os.path.isfile(package_json):
+        raise RuntimeError(f'package.json not found at {package_json}')
     if os.path.isfile(package_lock):
+        # npm ci removes incomplete node_modules and installs from the lockfile.
         run(npm + ['ci'], root)
     else:
         run(npm + ['install'], root)
+    if not dependencies_ok(root):
+        missing = [
+            pkg
+            for pkg in REQUIRED_NPM_PACKAGES
+            if not os.path.isfile(os.path.join(root, 'node_modules', pkg, 'package.json'))
+        ]
+        raise RuntimeError(
+            'npm finished but required packages are still missing: '
+            + ', '.join(missing)
+        )
 
 
 def vendor_monaco(root: str) -> None:
