@@ -1332,39 +1332,109 @@ function setupCircuitEventListeners() {
         }
     });
 
-    document.getElementById('importQasmBtn')?.addEventListener('click', async () => {
-        const code = circuitBuilderMonacoEditor ? circuitBuilderMonacoEditor.getValue() : '';
-        if (!code.trim()) {
-            alert('Paste or generate QASM in the editor first, then Import.');
-            return;
+    const CIRCUIT_EXPORT_FORMATS: Array<{ id: string; label: string; ext: string; mime: string }> = [
+        { id: 'qasm', label: 'OpenQASM 3', ext: 'qasm', mime: 'text/plain' },
+        { id: 'python', label: 'Qiskit Python', ext: 'py', mime: 'text/x-python' },
+        { id: 'json', label: 'Canvas JSON', ext: 'json', mime: 'application/json' },
+        { id: 'svg', label: 'SVG diagram', ext: 'svg', mime: 'image/svg+xml' },
+        { id: 'latex', label: 'LaTeX (quantikz)', ext: 'tex', mime: 'text/plain' },
+        { id: 'text', label: 'Text diagram', ext: 'txt', mime: 'text/plain' },
+    ];
+
+    let exportMenuEl: HTMLElement | null = null;
+
+    function closeExportMenu() {
+        if (exportMenuEl) {
+            exportMenuEl.remove();
+            exportMenuEl = null;
         }
-        try {
-            const res = await fetch('/builder/parse', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ code, language: 'openqasm3' }),
+        document.getElementById('exportCircuitBtn')?.classList.remove('open');
+    }
+
+    function showExportMenu(anchor: HTMLElement) {
+        closeExportMenu();
+        const menu = document.createElement('div');
+        menu.className = 'ide-menu';
+        CIRCUIT_EXPORT_FORMATS.forEach((fmt) => {
+            const item = document.createElement('button');
+            item.className = 'ide-menu-item';
+            item.type = 'button';
+            item.innerHTML = `<span>${fmt.label}</span><span class="ide-kbd">.${fmt.ext}</span>`;
+            item.addEventListener('click', () => {
+                closeExportMenu();
+                exportFormat(fmt.id);
             });
-            const data = await res.json();
-            if (!data.success) {
-                alert(data.error || 'Import failed');
-                return;
-            }
-            pushHistory();
-            circuitState.qubits = data.qubits || 2;
-            circuitState.gates = data.gates || [];
-            renderCircuit();
-            updateQASMCode();
+            menu.appendChild(item);
+        });
+        document.body.appendChild(menu);
+        const rect = anchor.getBoundingClientRect();
+        const width = menu.offsetWidth;
+        menu.style.left = `${Math.min(rect.left, window.innerWidth - width - 8)}px`;
+        menu.style.top = `${rect.bottom + 4}px`;
+        anchor.classList.add('open');
+        exportMenuEl = menu;
+    }
+
+    async function applyImportedState(data: { qubits?: number; gates?: any[] }) {
+        pushHistory();
+        circuitState.qubits = data.qubits || 2;
+        circuitState.gates = data.gates || [];
+        renderCircuit();
+        updateQASMCode();
+    }
+
+    async function importCircuitFromText(code: string, filename?: string) {
+        const res = await fetch('/builder/parse', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                code,
+                filename: filename || undefined,
+                language: filename?.endsWith('.qta') ? 'quanta' : undefined,
+            }),
+        });
+        const data = await res.json();
+        if (!data.success) {
+            throw new Error(data.error || 'Import failed');
+        }
+        await applyImportedState(data);
+    }
+
+    async function importCircuitFile(file: File) {
+        const text = await file.text();
+        if (!text.trim()) {
+            throw new Error('Selected file is empty');
+        }
+        await importCircuitFromText(text, file.name);
+    }
+
+    const importCircuitFileInput = document.getElementById('importCircuitFile') as HTMLInputElement | null;
+    document.getElementById('importCircuitBtn')?.addEventListener('click', () => {
+        importCircuitFileInput?.click();
+    });
+    importCircuitFileInput?.addEventListener('change', async () => {
+        const file = importCircuitFileInput.files?.[0];
+        importCircuitFileInput.value = '';
+        if (!file) return;
+        try {
+            await importCircuitFile(file);
         } catch (err: any) {
             alert(err.message || String(err));
         }
     });
 
     async function exportFormat(fmt: string) {
+        const meta = CIRCUIT_EXPORT_FORMATS.find((f) => f.id === fmt);
         const code = buildOpenQasmCode();
         const res = await fetch('/builder/export', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code, format: fmt, language: 'openqasm3' }),
+            body: JSON.stringify({
+                code,
+                format: fmt,
+                language: 'openqasm3',
+                state: { qubits: circuitState.qubits, gates: circuitState.gates },
+            }),
         });
         const data = await res.json();
         if (!data.success) {
@@ -1372,17 +1442,30 @@ function setupCircuitEventListeners() {
             return;
         }
         const blob = new Blob([data.content], {
-            type: fmt === 'svg' ? 'image/svg+xml' : 'text/plain',
+            type: meta?.mime || 'text/plain',
         });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = fmt === 'svg' ? 'circuit.svg' : fmt === 'python' ? 'circuit.py' : 'circuit.tex';
+        a.download = `circuit.${meta?.ext || 'txt'}`;
         a.click();
         URL.revokeObjectURL(a.href);
     }
-    document.getElementById('exportPythonBtn')?.addEventListener('click', () => exportFormat('python'));
-    document.getElementById('exportSvgBtn')?.addEventListener('click', () => exportFormat('svg'));
-    document.getElementById('exportLatexBtn')?.addEventListener('click', () => exportFormat('latex'));
+
+    document.getElementById('exportCircuitBtn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const btn = e.currentTarget as HTMLElement;
+        if (exportMenuEl) closeExportMenu();
+        else showExportMenu(btn);
+    });
+    document.addEventListener('click', (e) => {
+        if (!exportMenuEl) return;
+        const target = e.target as Node;
+        if (exportMenuEl.contains(target)) return;
+        if ((e.target as HTMLElement)?.id === 'exportCircuitBtn') return;
+        closeExportMenu();
+    });
+    document.addEventListener('scroll', closeExportMenu, true);
+    window.addEventListener('resize', closeExportMenu);
 
     const clearCircuitBtn = document.getElementById('clearCircuitBtn');
     if (clearCircuitBtn) {

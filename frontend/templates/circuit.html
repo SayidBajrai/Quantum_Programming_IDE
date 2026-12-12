@@ -216,10 +216,9 @@
                             </button>
                             <button id="undoCircuitBtn" class="ide-btn ide-btn-ghost" title="Undo (Ctrl+Z)">Undo</button>
                             <button id="redoCircuitBtn" class="ide-btn ide-btn-ghost" title="Redo (Ctrl+Y)">Redo</button>
-                            <button id="importQasmBtn" class="ide-btn ide-btn-ghost" title="Load QASM onto canvas">Import</button>
-                            <button id="exportPythonBtn" class="ide-btn ide-btn-ghost" title="Export Qiskit Python">Python</button>
-                            <button id="exportSvgBtn" class="ide-btn ide-btn-ghost" title="Export SVG">SVG</button>
-                            <button id="exportLatexBtn" class="ide-btn ide-btn-ghost" title="Export quantikz">LaTeX</button>
+                            <button id="importCircuitBtn" class="ide-btn ide-btn-ghost" title="Import circuit from file">Import</button>
+                            <button id="exportCircuitBtn" class="ide-btn ide-btn-ghost" title="Export circuit">Export</button>
+                            <input id="importCircuitFile" type="file" class="ide-hidden" accept=".qasm,.qasm3,.qta,.py,.json,.svg,.tex,.txt">
                         </div>
                         <button id="ideCircuitSaveTop" class="ide-icon-btn" title="Save (Ctrl+S)">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
@@ -252,7 +251,7 @@
                 </div>
 
                 <div id="horizontalResizeHandle" class="w-2 bg-gray-800 hover:bg-gray-700 cursor-col-resize transition-colors flex items-center justify-center group" title="Drag to resize">
-                    <div class="h-24 w-1 bg-gray-600 group-hover:bg-gray-500 rounded-full transition-colors"></div>
+                    <div class="h-24 w-1 bg-gray-600 group-hover:bg-gray-500 transition-colors"></div>
                 </div>
 
                 <!-- Right section (Generated code & results) -->
@@ -298,7 +297,7 @@
                                 <div id="statusIndicator" class="text-xs ide-mono text-[var(--ide-text-dim)]">Ready</div>
                             </div>
 
-                            <div id="errorDisplay" class="hidden mb-4 p-4 bg-red-900/30 border border-red-700 rounded-lg">
+                            <div id="errorDisplay" class="hidden mb-4 p-4 bg-red-900/30 border border-red-700">
                                 <div class="font-semibold text-red-400 mb-2">Error</div>
                                 <div id="errorMessage" class="text-sm text-red-300"></div>
                             </div>
@@ -310,9 +309,9 @@
                                     <span id="shotsInfo"></span>
                                 </div>
                                 <div class="mb-4">
-                                    <canvas id="histogramCanvas" class="w-full h-48 bg-gray-900 rounded"></canvas>
+                                    <canvas id="histogramCanvas" class="w-full h-48 bg-gray-900"></canvas>
                                 </div>
-                                <div class="border border-[var(--ide-border)] rounded-lg overflow-hidden">
+                                <div class="border border-[var(--ide-border)] overflow-hidden">
                                     <table id="countsTable" class="w-full text-sm">
                                         <thead class="bg-gray-800 sticky top-0">
                                             <tr>
@@ -365,7 +364,7 @@
             <span class="ide-status-item" id="ideStatusLang">OpenQASM 3</span>
             <span class="ide-status-item">AerSimulator</span>
             <span class="ide-status-item" id="ideStatusShots">1024 shots</span>
-            <span class="ide-status-item">v1.3.0</span>
+            <span class="ide-status-item">v1.3.1</span>
         </div>
     </div>
 

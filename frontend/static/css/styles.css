@@ -1,5 +1,12 @@
 /* Custom styles for OpenQASM 3 Compiler & Simulator */
 
+/* Sharp corners everywhere — no rounded UI */
+*,
+*::before,
+*::after {
+    border-radius: 0 !important;
+}
+
 html {
     height: 100%;
 }
@@ -53,12 +60,12 @@ body.app-shell {
 
 [data-theme="dark"] ::-webkit-scrollbar-thumb {
     background: #303030;
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 [data-theme="light"] ::-webkit-scrollbar-thumb {
     background: #d1d5db;
-    border-radius: 4px;
+    border-radius: 0;
 }
 
 [data-theme="dark"] ::-webkit-scrollbar-thumb:hover {

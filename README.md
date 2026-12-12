@@ -4,12 +4,13 @@
 
 Open [http://127.0.0.1:5010/home](http://127.0.0.1:5010/home) after starting the server. No cloud account and no quantum hardware are required by default. Simulation runs on your machine with Qiskit Aer.
 
-**Version 1.3.0** · December 2026 · [Sayid Bajrai Abdul Nasir](https://github.com/SayidBajrai/Quantum_Programming_IDE)
+**Version 1.3.1** · December 2026 · [Sayid Bajrai Abdul Nasir](https://github.com/SayidBajrai/Quantum_Programming_IDE)
 
-Product roadmap (remaining / future work): [`documentation/roadmap.md`](documentation/roadmap.md) · Release notes: [`documentation/RELEASE_NOTES_1.3.0.md`](documentation/RELEASE_NOTES_1.3.0.md)
+Product roadmap (remaining / future work): [`documentation/roadmap.md`](documentation/roadmap.md) · Release notes: [`documentation/RELEASE_NOTES_1.3.1.md`](documentation/RELEASE_NOTES_1.3.1.md) · Prior: [`documentation/RELEASE_NOTES_1.3.0.md`](documentation/RELEASE_NOTES_1.3.0.md)
 
 ## Table of contents
 
+- [What’s new in 1.3.1](#whats-new-in-131)
 - [Screenshots](#screenshots)
 - [What you can do](#what-you-can-do)
 - [IDE shell](#ide-shell)
@@ -25,6 +26,9 @@ Product roadmap (remaining / future work): [`documentation/roadmap.md`](document
   - [Quanta](#quanta)
   - [Shareable program links](#shareable-program-links)
 - [Circuit Builder](#circuit-builder)
+  - [Gate palette and canvas](#gate-palette-and-canvas)
+  - [Import and export](#import-and-export)
+  - [Run from the builder](#run-from-the-builder)
 - [Languages](#languages)
 - [Simulation model](#simulation-model)
 - [Examples](#examples)
@@ -54,23 +58,37 @@ Product roadmap (remaining / future work): [`documentation/roadmap.md`](document
 - [Version history](#version-history)
 - [Contact](#contact)
 
+## What’s new in 1.3.1
+
+1.3.1 is a polish and Circuit Builder I/O release on top of the 1.3.0 research stack.
+
+| Area | Change |
+|------|--------|
+| Visual language | Sharp corners everywhere — radius tokens and a global `border-radius: 0` override so IDE chrome, cards, menus, and builder controls share one squared look |
+| Circuit Builder toolbar | Single **Import** (file picker) and **Export** (dropdown) replace the previous QASM import + Python / SVG / LaTeX buttons |
+| Import formats | OpenQASM 3, Quanta (`.qta`), Qiskit Python (`.py`), Canvas JSON |
+| Export formats | OpenQASM 3, Qiskit Python, Canvas JSON, SVG, LaTeX (quantikz), text diagram |
+| Docs | Full README rewrite, new dark-theme screenshots, `RELEASE_NOTES_1.3.1.md`, version badges at **1.3.1** |
+
+Everything from 1.3.0 still applies: variational ⟨H⟩ / sweeps / COBYLA·SPSA, noise + mitigation + ZNE, OpenQASM+Quanta layer debugger, Q-sphere, transpile preview, Docker / `quantastudio` CLI / CI, shareable links, and optional hardware hooks.
+
 ## Screenshots
 
-Captured from Quanta Studio 1.2.1/1.3.0 in the dark theme at a 1440×900 desktop viewport. A short demo GIF for variational workflows can be placed at `resources/demo.gif` (see release notes).
+Captured from Quanta Studio **1.3.1** in the dark theme at a **1440×900** desktop viewport. Assets live under [`resources/`](resources/). A short demo GIF for variational workflows can still be placed at `resources/demo.gif` (see release notes).
 
-**Home.** The hero, quick-start destinations, environment strip, launch cards, and capabilities.
+**Home.** Hero, quick-start destinations, environment strip (version **1.3.1**), launch cards, and capabilities — sharp IDE chrome throughout.
 
 ![Quanta Studio home page](resources/home.png)
 
-**Compiler.** `bell.qasm` in the Monaco editor, with a live circuit diagram of the Bell pair.
+**Compiler.** `bell.qasm` in the Monaco editor with a live circuit diagram of the Bell pair (H → CX → measure).
 
 ![Quanta Studio compiler with the Bell circuit](resources/compiler.png)
 
-**Simulation results.** The same Bell program after **Run**: metric cards, a histogram of `|00⟩` and `|11⟩`, and a counts table with Dirac notation.
+**Simulation results.** The same Bell program after **Run**: metric cards (qubits, depth, gates, 2Q gates, size, shots), a histogram of `|00⟩` and `|11⟩`, and a counts table with Dirac notation.
 
 ![Quanta Studio simulation results for the Bell state](resources/results.png)
 
-**Circuit Builder.** Gate palette open, Bell-pair template on the canvas, and generated QASM on the right.
+**Circuit Builder.** Gate palette open, Bell-pair template on the canvas, unified **Import** / **Export** toolbar actions, and generated OpenQASM 3 on the right.
 
 ![Quanta Studio circuit builder](resources/circuit.png)
 
@@ -80,7 +98,7 @@ Captured from Quanta Studio 1.2.1/1.3.0 in the dark theme at a 1440×900 desktop
 |-----------|----------------|
 | [Home](#home) (`/home`) | Start a session, open a curated example, or jump into the compiler or circuit builder |
 | [Compiler](#compiler) (`/compiler`) | Edit OpenQASM 3 or Quanta, preview the circuit, simulate, debug, optimize ⟨H⟩, and inspect metrics |
-| [Circuit Builder](#circuit-builder) (`/circuit`) | Drag gates onto a canvas, round-trip QASM, and export Python / LaTeX / SVG |
+| [Circuit Builder](#circuit-builder) (`/circuit`) | Drag gates onto a canvas, round-trip multiple formats, and export QASM / Python / JSON / SVG / LaTeX / text |
 
 Everything shares the title bar, activity bar, status bar, and dark/light theme. The Compiler and Circuit Builder add a sidebar, while Home is a full-width dashboard.
 
@@ -108,9 +126,10 @@ The title bar has **File**, **Edit**, **View**, **Run**, and **Help** menus, a c
 - **Quick open.** `Ctrl+P` lists examples and saved programs.
 - **Problems.** Monaco markers for the active buffer. `Ctrl+J` shows or hides the bottom panel.
 - **Run log.** Recent run, debug, and analyze outcomes.
-- **Status bar.** Workspace name, problem count, language, Aer method, shot count, cursor position, and version.
+- **Status bar.** Workspace name, problem count, language, Aer method, shot count, cursor position, and version (**v1.3.1**).
 - **Toasts.** Short confirmations for save, run, and analyze.
 - **Theme.** Dark and light. The choice is stored in `localStorage` and applied to the shell and to Monaco.
+- **Corners.** IDE surfaces use sharp corners (no rounded pills or cards) for a consistent squared chrome.
 
 ### Keyboard shortcuts
 
@@ -138,7 +157,7 @@ On macOS the same chords use `Cmd` where Monaco binds `CtrlCmd`.
 
 - **Hero.** Opens the compiler, starts the feature tour (`START_HERE.qta` with debug on), or opens the circuit builder.
 - **Quick start.** Destinations including the guided tour, Bell state, debug visualizers, Bloch sphere, structured QASM, and the visual circuit builder.
-- **Environment.** Language pair, AerSimulator backend, seven methods, built-in examples, and version.
+- **Environment.** Language pair, AerSimulator backend, seven methods, built-in examples, and version **1.3.1**.
 - **Launch cards.** Bell state in OpenQASM 3, Quanta debug visualizers, and the visual builder.
 - **Capabilities.** Editor, reproducible simulation, diagrams, debug visualizers, metrics, and the workspace flow.
 - **Feature tour.** Each card deep-links into the compiler with an example, language, and tab already chosen.
@@ -244,9 +263,11 @@ Example deep links:
 
 ## Circuit Builder
 
-`/circuit` is a visual editor that emits OpenQASM 3 and can **round-trip** QASM back onto the canvas.
+`/circuit` is a visual editor that emits OpenQASM 3 and can **round-trip** several formats back onto the canvas.
 
 The activity bar has **Workspace**, **Gate Palette**, and **Reference**. The palette is searchable from the title bar (`Ctrl+K` filters gates and templates).
+
+### Gate palette and canvas
 
 | Group | Gates |
 |-------|--------|
@@ -257,10 +278,38 @@ The activity bar has **Workspace**, **Gate Palette**, and **Reference**. The pal
 - Drop a gate on a qubit wire. Multi-qubit gates use neighboring wires; control and target can be dragged independently for CX-style gates.
 - Parameterized gates open a **parameter popover** (RX / RY / RZ / U / CP / RZZ).
 - **Undo / Redo** (`Ctrl+Z` / `Ctrl+Y`) with a short history stack.
-- **Import** parses the QASM editor buffer onto the canvas (`POST /builder/parse`).
-- **Export** downloads Qiskit Python, quantikz LaTeX, or SVG (`POST /builder/export`).
 - Scroll the canvas to zoom; hold the right mouse button to pan.
-- **Run** simulates the generated program with the same results UI as the compiler.
+- **− Qubit / + Qubit** resize the register; **Clear** empties the canvas.
+
+### Import and export
+
+Toolbar actions in 1.3.1:
+
+| Control | Behavior |
+|---------|----------|
+| **Import** | Opens a file picker (`.qasm`, `.qasm3`, `.qta`, `.py`, `.json`; diagram-only extensions are accepted but rejected with a clear error) |
+| **Export** | Dropdown menu: OpenQASM 3, Qiskit Python, Canvas JSON, SVG diagram, LaTeX (quantikz), Text diagram |
+
+| Format | Import | Export | Notes |
+|--------|:------:|:------:|-------|
+| OpenQASM 3 | ✓ | ✓ | Primary interchange; also produced live in the right pane |
+| Quanta (`.qta`) | ✓ | — | Parsed through the Quanta → circuit path |
+| Qiskit Python | ✓ | ✓ | Import walks `qc.*(...)` safely (no `exec`); export is a generated script |
+| Canvas JSON | ✓ | ✓ | `{ "qubits": n, "gates": [...] }` — lossless for builder state |
+| SVG | — | ✓ | Diagram-only |
+| LaTeX / quantikz | — | ✓ | Diagram-only |
+| Text diagram | — | ✓ | Qiskit text drawer (`fold=-1`) |
+
+API:
+
+- `POST /builder/parse` — body: `code`, optional `format`, `filename`, `language` → `{ qubits, gates }`
+- `POST /builder/export` — body: `format`, plus `code` and/or builder `state`
+
+Detection order for import: explicit `format` → filename extension → content heuristics (JSON braces, `QuantumCircuit` / `qc.`, `OPENQASM`, Quanta `fn` forms).
+
+### Run from the builder
+
+**Run** simulates the generated program with the same results UI as the compiler (histogram, Dirac table, metrics).
 
 ## Languages
 
@@ -340,6 +389,7 @@ Saved programs live in `frontend/static/Saved/` while you run from source. A PyI
 - **Rename and delete.** Explorer actions with confirmation on delete.
 - **Download.** Exports the buffer to your machine.
 - **Open local file.** `Ctrl+O` or a drop. The file is copied into a new editor tab; it is not saved into `Saved/` until you save.
+- **Builder Import.** Copies a chosen circuit file onto the canvas via `/builder/parse` without writing into `Saved/` unless you save afterward.
 
 Path checks reject `..`, absolute paths, and empty names so file operations stay inside the Saved directory.
 
@@ -429,7 +479,7 @@ Edit sources under `frontend/src/`. Do not hand-edit generated files in `fronten
 | `app.ts` | Home, Compiler, Circuit Builder |
 | `research-lab.ts` | Compiler (parameters, ⟨H⟩, sweep, optimize, step debug, transpile) |
 | `ide-shell.ts` | Compiler |
-| `circuit-builder.ts` | Circuit Builder |
+| `circuit-builder.ts` | Circuit Builder (incl. Import / Export menus) |
 | `circuit-viewport.ts` | Compiler, Circuit Builder |
 | `window-controls.ts` | Home, Compiler, Circuit Builder |
 | `quanta-*.ts`, `debug-visualizers.ts`, `bloch-sphere.ts` | Compiler (Quanta / debug) |
@@ -511,12 +561,12 @@ Success includes `counts`, `qubits`, `shots`, `metrics`, `backend`, `confidence_
 | `GET` | `/coupling-maps` | — | Preset coupling maps |
 | `GET` | `/fake-backends` | — | Available fake-backend aliases |
 | `GET` | `/hardware-backends` | — | Aer / IBM / Braket availability |
-| `POST` | `/builder/parse` | `code` | Canvas `{qubits, gates}` |
-| `POST` | `/builder/export` | `format`: `python` \| `quantikz` \| `svg` \| `qasm` | Exported text |
+| `POST` | `/builder/parse` | `code`, optional `format`, `filename`, `language` | Canvas `{qubits, gates}` for QASM / Quanta / Python / JSON |
+| `POST` | `/builder/export` | `format`: `qasm` \| `python` \| `json` \| `svg` \| `latex` \| `text`; `code` and/or `state` | Exported text |
 
 ### Existing endpoints
 
-`POST /analyze`, `/circuit-diagram`, `/download-circuit`, Quanta helpers (`/compile-to-qasm`, `/compile-stats`, `/check-quanta`, `/debug-prints`, `/list-functions`, …), Saved-file CRUD, and `POST /window-control` behave as in 1.2.x (see prior docs). `/circuit-diagram` also returns `free_parameters` when present.
+`POST /analyze`, `/circuit-diagram`, `/download-circuit`, Quanta helpers (`/compile-to-qasm`, `/compile-stats`, `/check-quanta`, `/debug-prints`, `/list-functions`, …), Saved-file CRUD, and `POST /window-control` behave as in 1.2.x / 1.3.0 (see prior docs). `/circuit-diagram` also returns `free_parameters` when present.
 
 ## Architecture
 
@@ -537,7 +587,7 @@ Flask  backend/app.py  (127.0.0.1, debug off by default)
         ├── compiler/mitigation.py    readout + ZNE
         ├── compiler/noise_models.py  T1/T2, fake backends
         ├── compiler/transpile_info.py
-        ├── compiler/circuit_io.py    builder round-trip + exports
+        ├── compiler/circuit_io.py    multi-format builder I/O + exports
         ├── compiler/hardware.py      optional IBM / Braket
         ├── compiler/limits.py / stats_utils.py
         └── utils/window_control.py
@@ -552,22 +602,23 @@ Quantum_Programming_IDE/
 ├── backend/
 │   ├── app.py
 │   ├── requirements.txt
-│   ├── compiler/          # parser, executor, simulator, variational, …
+│   ├── compiler/          # parser, executor, simulator, variational, circuit_io, …
 │   └── utils/
 ├── frontend/
-│   ├── src/               # TypeScript (includes research-lab.ts)
+│   ├── src/               # TypeScript (includes research-lab.ts, circuit-builder.ts)
 │   ├── templates/
 │   └── static/            # css, generated js, Saved/, vendor/monaco/
 ├── documentation/
 │   ├── roadmap.md
-│   └── RELEASE_NOTES_1.3.0.md
+│   ├── RELEASE_NOTES_1.3.0.md
+│   └── RELEASE_NOTES_1.3.1.md
 ├── .github/workflows/ci.yml
 ├── Dockerfile
 ├── pyproject.toml
 ├── quanta_studio_entry.py
 ├── scripts/               # build-ts, ensure_frontend, vendor_monaco
 ├── desktop/
-├── resources/
+├── resources/             # README screenshots + app icon
 └── test case/
 ```
 
@@ -589,7 +640,8 @@ Quantum_Programming_IDE/
 
 - **Hardware.** Aer is the default. IBM Runtime and Braket are optional toggles that require extra packages and credentials; they are not fully productized end-to-end in every environment.
 - **Conditionals.** Dynamic `if` feed-forward works when the importer + Aer accept the circuit; not every OpenQASM 3 classical expression is supported.
-- **Builder fidelity.** Round-trip covers the supported gate set; exotic custom gates may land as comments / approximate placements. CCX control wires are simplified on the canvas.
+- **Builder fidelity.** Round-trip covers the supported gate set; exotic custom gates may land as comments / approximate placements. CCX control wires are simplified on the canvas. Qiskit Python import supports straightforward `qc.gate(...)` scripts, not arbitrary Python.
+- **Export-only formats.** SVG, LaTeX, and text diagrams cannot be re-imported onto the canvas.
 - **ZNE.** Uses local unitary folding and a linear extrapolator — a teaching/research approximation, not a full mitigation stack.
 - **Worker memory limits.** Soft `RLIMIT_AS` applies on POSIX; Windows relies primarily on timeout.
 - **Desktop shell.** Cross-platform pywebview/Tauri replacement for `start_app.bat` is deferred; use browser or Docker on non-Windows hosts.
@@ -600,7 +652,9 @@ Quantum_Programming_IDE/
 
 Authoritative backlog: [`documentation/roadmap.md`](documentation/roadmap.md).
 
-Shipped in 1.3.0 relative to that document: Milestone 5 (security, limits, offline Monaco); Milestone 1 (parameters, ⟨H⟩, sweeps, optimizers, demos, CIs, ideal-vs-noisy); Milestone 2 (dynamic-circuit demos, mitigation, richer noise); Milestone 3 (layer debugger for OpenQASM+Quanta, Q-sphere, entanglement, transpile preview); Milestone 4 (QASM↔canvas, expanded gates, undo/redo, exports); Milestone 6 (Docker, pip entry, GitHub Actions, shareable links, optional hardware hooks, release notes). Deferred polish: GitHub Release binary automation, README demo GIF asset, full cross-platform desktop shell rewrite, deeper hardware UX.
+Shipped in **1.3.0** relative to that document: Milestone 5 (security, limits, offline Monaco); Milestone 1 (parameters, ⟨H⟩, sweeps, optimizers, demos, CIs, ideal-vs-noisy); Milestone 2 (dynamic-circuit demos, mitigation, richer noise); Milestone 3 (layer debugger for OpenQASM+Quanta, Q-sphere, entanglement, transpile preview); Milestone 4 (QASM↔canvas, expanded gates, undo/redo, exports); Milestone 6 (Docker, pip entry, GitHub Actions, shareable links, optional hardware hooks, release notes).
+
+**1.3.1** adds UI polish (sharp chrome) and expands Milestone 4 I/O (multi-format Import / Export). Deferred polish: GitHub Release binary automation, README demo GIF asset, full cross-platform desktop shell rewrite, deeper hardware UX.
 
 ## Research and teaching
 
@@ -608,17 +662,17 @@ Shipped in 1.3.0 relative to that document: Milestone 5 (security, limits, offli
 - Enable noise + ideal comparison to show TV distance on a Bell pair.
 - Step an OpenQASM circuit layer-by-layer and watch concurrence build on a Bell state.
 - Compare transpile depth on a linear coupling map vs fully connected.
-- Import Builder QASM, edit on the canvas, export Python for a homework hand-in.
+- Import Builder QASM or Qiskit Python, edit on the canvas, export Python / LaTeX / SVG / JSON for a homework hand-in.
 
 ## Contributing
 
 Useful contributions:
 
 - Hardening hardware backend UX and auth flows
-- Richer Builder custom-gate blocks and lossless round-trip for more OpenQASM forms
+- Richer Builder custom-gate blocks and lossless round-trip for more OpenQASM / Python forms
 - Capture `resources/demo.gif` and expand Home tour cards for VQE/QAOA
 - Frontend TypeScript improvements (`npm run typecheck`, `npm run build:ts`)
-- Tests in `test case/` for new API fields
+- Tests in `test case/` for new API fields and builder import formats
 
 Keep changes covered by `testcase.bat` / CI when they touch parsing, simulation, or the pages. Edit TypeScript sources, not generated `frontend/static/js/*.js` files.
 
@@ -634,7 +688,7 @@ MIT License.
   author = {Sayid Bajrai Abdul Nasir},
   year = {2026},
   url = {https://github.com/SayidBajrai/Quantum_Programming_IDE},
-  version = {1.3.0}
+  version = {1.3.1}
 }
 ```
 
@@ -656,6 +710,13 @@ MIT License.
 
 ## Version history
 
+- **v1.3.1** (2026-12-09): UI polish and Circuit Builder multi-format I/O
+  - Sharp-corner IDE chrome (global zero border-radius)
+  - Unified **Import** file picker and **Export** dropdown on the Circuit Builder
+  - Import: OpenQASM 3, Quanta, Qiskit Python, Canvas JSON
+  - Export: OpenQASM 3, Qiskit Python, Canvas JSON, SVG, LaTeX (quantikz), text diagram
+  - README rewrite with refreshed 1440×900 dark-theme screenshots; `RELEASE_NOTES_1.3.1.md`
+
 - **v1.3.0** (2026-12-09): Roadmap milestones 1–6 vertical slice
   - Parameter panel (no silent π/2 bind), sweeps, COBYLA/SPSA, Pauli ⟨H⟩, VQE/Ising/QAOA demos
   - Shot-noise CIs; ideal-vs-noisy TV distance / fidelity; readout mitigation; ZNE; T1/T2 and fake-backend noise
@@ -676,5 +737,5 @@ MIT License.
 
 ---
 
-**Version**: 1.3.0  
+**Version**: 1.3.1  
 **Last updated**: 2026-12-09

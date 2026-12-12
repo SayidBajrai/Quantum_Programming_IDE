@@ -19,7 +19,7 @@
     <div id="topBar" class="bg-[#252525] border-b border-gray-800 px-2 py-2">
         <div class="flex items-center justify-between">
             <div class="flex items-center space-x-4">
-                <button id="sidebarToggleDesktop" class="hidden md:block p-0 hover:bg-gray-800 rounded-lg transition"
+                <button id="sidebarToggleDesktop" class="hidden md:block p-0 hover:bg-gray-800 transition"
                     title="Toggle sidebar">
                     <svg id="sidebarToggleDesktopIcon" class="w-6 h-6" fill="none" stroke="currentColor"
                         viewBox="0 0 24 24">
@@ -37,14 +37,14 @@
                 <h1 class="text-xl font-semibold">Quantum Programming IDE</h1>
             </div>
             <div class="flex items-center space-x-4">
-                <button id="sidebarToggleMobile" class="md:hidden p-2 hover:bg-gray-800 rounded-lg transition">
+                <button id="sidebarToggleMobile" class="md:hidden p-2 hover:bg-gray-800 transition">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M4 6h16M4 12h16M4 18h16"></path>
                     </svg>
                 </button>
                 <button id="themeToggle"
-                    class="px-2 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition flex items-center space-x-2">
+                    class="px-2 py-2 bg-gray-700 hover:bg-gray-600 transition flex items-center space-x-2">
                     <span id="themeIcon">
                         <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
@@ -65,14 +65,14 @@
             </div>
 
             <nav class="space-y-2">
-                <button class="nav-item active w-full text-left px-4 py-2 rounded-lg bg-gray-800 text-gray-900 flex items-left space-x-2">
+                <button class="nav-item active w-full text-left px-4 py-2 bg-gray-800 text-gray-900 flex items-left space-x-2">
                     <svg id="compilerNavIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg>
                     <span>Compiler</span>
                 </button>
-                <!-- <button class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition">
+                <!-- <button class="nav-item w-full text-left px-4 py-2 hover:bg-gray-800 transition">
                     ⚡ Simulator
                 </button>
-                <button class="nav-item w-full text-left px-4 py-2 rounded-lg hover:bg-gray-800 transition">
+                <button class="nav-item w-full text-left px-4 py-2 hover:bg-gray-800 transition">
                     ⚙️ Settings
                 </button> -->
             </nav>
@@ -80,7 +80,7 @@
             <div class="mt-8">
                 <div class="flex items-center justify-between mb-2">
                     <h3 class="text-sm font-semibold text-gray-400">Saved</h3>
-                    <button id="savedToggle" class="p-1 hover:bg-gray-800 rounded transition" title="Toggle Saved section">
+                    <button id="savedToggle" class="p-1 hover:bg-gray-800 transition" title="Toggle Saved section">
                         <svg id="savedToggleIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
                         </svg>
@@ -104,17 +104,17 @@
                             <label class="flex items-center space-x-2">
                                 <span class="text-sm text-gray-400">Shots:</span>
                                 <input type="number" id="shotsInput" value="1024" min="1" max="100000"
-                                    class="w-24 px-3 py-0 bg-gray-800 border border-gray-700 rounded text-sm">
+                                    class="w-24 px-3 py-0 bg-gray-800 border border-gray-700 text-sm">
                             </label>
                             <button id="saveBtn"
-                                class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition text-gray-100">
+                                class="px-3 py-0 bg-gray-800 hover:bg-gray-700 font-semibold transition text-gray-100">
                                 <svg id="saveBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"></path><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"></path><path d="M7 3v4a1 1 0 0 0 1 1h7"></path></svg>
                             </button>
                         </div>
                     </div>
 
                     <div
-                        class="flex-1 border border-gray-800 rounded-lg overflow-hidden bg-black theme-editor-container">
+                        class="flex-1 border border-gray-800 overflow-hidden bg-black theme-editor-container">
                         <div id="codeEditor" style="width: 100%; height: 100%;"></div>
                     </div>
                 </div>
@@ -122,7 +122,7 @@
                 <!-- Horizontal Resize Handle -->
                 <div id="horizontalResizeHandle"
                     class="w-2 bg-gray-800 hover:bg-gray-700 cursor-col-resize transition-colors flex items-center justify-center group">
-                    <div class="h-24 w-1 bg-gray-600 group-hover:bg-gray-500 rounded-full transition-colors"></div>
+                    <div class="h-24 w-1 bg-gray-600 group-hover:bg-gray-500 transition-colors"></div>
                 </div>
 
                 <!-- Right Section (tabbed: Circuit Diagram & Output) -->
@@ -142,7 +142,7 @@
                             <div class="mb-0 flex items-center justify-between p-4 shrink-0">
                                 <div class="flex items-center space-x-2">
                                     <button id="downloadCircuitBtn"
-                                        class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition text-gray-100"
+                                        class="px-3 py-0 bg-gray-800 hover:bg-gray-700 font-semibold transition text-gray-100"
                                         title="Download Circuit Diagram as PNG">
                                         <svg id="downloadCircuitBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -157,7 +157,7 @@
                             </div>
 
                             <div id="circuitDiagramContainer"
-                                class="flex-1 border border-gray-800 rounded-lg overflow-hidden bg-black p-4 mx-4 mb-4">
+                                class="flex-1 border border-gray-800 overflow-hidden bg-black p-4 mx-4 mb-4">
                                 <div id="circuitDiagram" class="flex items-center justify-center min-h-full">
                                     <div class="text-center text-gray-500">
                                         <div id="circuitEmptyIcon" class="text-4xl mb-2 flex items-center justify-center">
@@ -178,7 +178,7 @@
                         <div id="outputSection" class="tab-panel hidden flex flex-col h-full bg-[#202020] p-4 theme-output overflow-auto" data-tab-panel="output">
                             <div class="flex items-center justify-between mb-4 shrink-0">
                                 <button id="runBtn"
-                                    class="px-3 py-0 bg-gray-800 hover:bg-gray-700 rounded-lg font-semibold transition text-gray-100"
+                                    class="px-3 py-0 bg-gray-800 hover:bg-gray-700 font-semibold transition text-gray-100"
                                     title="Run simulation">
                                     <svg id="runBtnIcon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
                                 </button>
@@ -188,7 +188,7 @@
                             </div>
 
                 <!-- Error Display -->
-                <div id="errorDisplay" class="hidden mb-4 p-4 bg-red-900/30 border border-red-700 rounded-lg">
+                <div id="errorDisplay" class="hidden mb-4 p-4 bg-red-900/30 border border-red-700">
                     <div class="font-semibold text-red-400 mb-2">Error</div>
                     <div id="errorMessage" class="text-sm text-red-300"></div>
                 </div>
@@ -202,7 +202,7 @@
 
                     <!-- Histogram -->
                     <div class="mb-4">
-                        <canvas id="histogramCanvas" class="w-full h-48 bg-gray-900 rounded"></canvas>
+                        <canvas id="histogramCanvas" class="w-full h-48 bg-gray-900"></canvas>
                     </div>
 
                     <!-- Counts Table -->

@@ -245,6 +245,28 @@ def export_svg(circuit: QuantumCircuit) -> str:
         )
 
 
+def export_text(circuit: QuantumCircuit) -> str:
+    return str(circuit.draw(output="text", fold=-1)) + "\n"
+
+
+def export_builder_json(state: Dict[str, Any]) -> str:
+    payload = {
+        "qubits": int(state.get("qubits", 1)),
+        "gates": state.get("gates") or [],
+    }
+    return json.dumps(payload, indent=2) + "\n"
+
+
+# Formats that can be exported from the Circuit Builder.
+EXPORT_FORMATS = ("qasm", "python", "svg", "latex", "json", "text")
+
+# Formats that can be imported back onto the canvas.
+IMPORTABLE_FORMATS = ("qasm", "python", "json", "quanta")
+
+# Diagram-only exports — accepted by the file picker but not loadable as circuits.
+EXPORT_ONLY_FORMATS = ("svg", "latex", "text")
+
+
 def parse_qasm_to_builder(code: str, language: str = "openqasm3") -> Dict[str, Any]:
     from compiler.parser import parse_qasm
 
@@ -252,3 +274,142 @@ def parse_qasm_to_builder(code: str, language: str = "openqasm3") -> Dict[str, A
     if circuit is None:
         raise SimulationError("Parser unavailable")
     return circuit_to_builder_state(circuit)
+
+
+def parse_builder_json(code: str) -> Dict[str, Any]:
+    try:
+        data = json.loads(code)
+    except json.JSONDecodeError as exc:
+        raise SimulationError(f"Invalid circuit JSON: {exc}") from exc
+    if not isinstance(data, dict):
+        raise SimulationError("Circuit JSON must be an object with qubits and gates")
+    qubits = int(data.get("qubits", 0) or 0)
+    gates = data.get("gates")
+    if qubits < 1:
+        raise SimulationError("Circuit JSON must include qubits >= 1")
+    if not isinstance(gates, list):
+        raise SimulationError("Circuit JSON must include a gates array")
+    return {"qubits": qubits, "gates": gates}
+
+
+def _parse_py_args(args_str: str) -> List[Any]:
+    """Split a simple comma-separated argument list (no nested calls)."""
+    if not args_str.strip():
+        return []
+    parts: List[Any] = []
+    for raw in args_str.split(","):
+        token = raw.strip()
+        if not token:
+            continue
+        if re.fullmatch(r"-?\d+", token):
+            parts.append(int(token))
+            continue
+        try:
+            parts.append(float(token))
+            continue
+        except ValueError:
+            pass
+        if (token.startswith("'") and token.endswith("'")) or (
+            token.startswith('"') and token.endswith('"')
+        ):
+            parts.append(token[1:-1])
+            continue
+        # Leave symbols (e.g. math.pi) as strings — unsupported for import
+        parts.append(token)
+    return parts
+
+
+def parse_qiskit_python_to_builder(code: str) -> Dict[str, Any]:
+    """Parse exported (or simple) Qiskit Python into builder state without exec."""
+    n_match = re.search(r"QuantumCircuit\s*\(\s*(\d+)", code)
+    if not n_match:
+        raise SimulationError(
+            "Could not find QuantumCircuit(n, ...) — import expects Qiskit-style Python"
+        )
+    n = int(n_match.group(1))
+    clbits = n
+    cl_match = re.search(r"QuantumCircuit\s*\(\s*\d+\s*,\s*(\d+)", code)
+    if cl_match:
+        clbits = int(cl_match.group(1))
+    qc = QuantumCircuit(n, max(clbits, n))
+
+    call_re = re.compile(r"\bqc\.([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)")
+    for match in call_re.finditer(code):
+        name = match.group(1).lower()
+        args = _parse_py_args(match.group(2))
+        if name == "measure" and len(args) >= 2:
+            qc.measure(int(args[0]), int(args[1]))
+            continue
+        if name == "barrier":
+            qubits = [int(a) for a in args if isinstance(a, (int, float))]
+            if qubits:
+                qc.barrier(*qubits)
+            else:
+                qc.barrier()
+            continue
+        method = getattr(qc, name, None)
+        if method is None or not callable(method):
+            continue
+        try:
+            method(*args)
+        except Exception as exc:
+            raise SimulationError(f"Failed to apply qc.{name}({match.group(2)}): {exc}") from exc
+
+    return circuit_to_builder_state(qc)
+
+
+def detect_import_format(code: str, filename: Optional[str] = None) -> str:
+    """Infer import format from filename extension and/or content."""
+    ext = ""
+    if filename:
+        ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    ext_map = {
+        "qasm": "qasm",
+        "qasm3": "qasm",
+        "qta": "quanta",
+        "py": "python",
+        "json": "json",
+        "svg": "svg",
+        "tex": "latex",
+        "txt": "text",
+    }
+    if ext in ext_map:
+        return ext_map[ext]
+
+    stripped = (code or "").lstrip()
+    if stripped.startswith("{") or stripped.startswith("["):
+        return "json"
+    if "QuantumCircuit" in code or re.search(r"\bqc\.[a-zA-Z_]+\s*\(", code):
+        return "python"
+    if re.search(r"OPENQASM\s*[23]", code, re.IGNORECASE) or re.search(
+        r"\bqubit\s*\[", code
+    ):
+        return "qasm"
+    if "fn " in code and ("qubit" in code or "Circuit" in code or "gate " in code):
+        return "quanta"
+    return "qasm"
+
+
+def parse_circuit_to_builder(
+    code: str,
+    *,
+    fmt: Optional[str] = None,
+    filename: Optional[str] = None,
+    language: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Parse circuit source in any supported import format onto builder state."""
+    resolved = (fmt or detect_import_format(code, filename) or "qasm").lower()
+    if resolved in ("latex", "quantikz", "svg", "text", "txt", "tex"):
+        raise SimulationError(
+            f"{resolved} is an export-only format and cannot be imported onto the canvas"
+        )
+    if resolved == "json":
+        return parse_builder_json(code)
+    if resolved in ("python", "qiskit", "py"):
+        return parse_qiskit_python_to_builder(code)
+    if resolved in ("quanta", "qta"):
+        return parse_qasm_to_builder(code, language="quanta")
+    if resolved in ("qasm", "openqasm", "openqasm3", "qasm3"):
+        lang = language or "openqasm3"
+        return parse_qasm_to_builder(code, language=lang)
+    raise SimulationError(f"Unknown import format: {resolved}")

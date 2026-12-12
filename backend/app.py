@@ -1269,14 +1269,19 @@ def hardware_backends():
 
 @app.route('/builder/parse', methods=['POST'])
 def builder_parse():
-    """Parse QASM/Quanta onto Circuit Builder canvas JSON."""
+    """Parse QASM / Quanta / Qiskit Python / JSON onto Circuit Builder canvas JSON."""
     try:
         data = request.get_json() or {}
         code = data.get('code', '')
         if not code:
             return jsonify({"success": False, "error": "No code provided"}), 400
-        from compiler.circuit_io import parse_qasm_to_builder
-        state = parse_qasm_to_builder(code, language=data.get('language', 'openqasm3'))
+        from compiler.circuit_io import parse_circuit_to_builder
+        state = parse_circuit_to_builder(
+            code,
+            fmt=data.get('format'),
+            filename=data.get('filename'),
+            language=data.get('language'),
+        )
         return jsonify({"success": True, **state})
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400
@@ -1284,7 +1289,7 @@ def builder_parse():
 
 @app.route('/builder/export', methods=['POST'])
 def builder_export():
-    """Export circuit as Qiskit Python, quantikz LaTeX, or SVG."""
+    """Export circuit as QASM, Qiskit Python, quantikz LaTeX, SVG, JSON, or text."""
     try:
         data = request.get_json() or {}
         fmt = (data.get('format') or 'python').lower()
@@ -1293,8 +1298,28 @@ def builder_export():
         if state and not code:
             from compiler.circuit_io import builder_state_to_qasm
             code = builder_state_to_qasm(state)
-        if not code:
+        if not code and fmt not in ('json',):
             return jsonify({"success": False, "error": "No code or state provided"}), 400
+
+        from compiler.circuit_io import (
+            builder_state_to_qasm,
+            export_builder_json,
+            export_qiskit_python,
+            export_quantikz,
+            export_svg,
+            export_text,
+        )
+
+        if fmt == 'json':
+            if not state:
+                return jsonify({"success": False, "error": "JSON export requires builder state"}), 400
+            return jsonify({"success": True, "format": "json", "content": export_builder_json(state)})
+
+        if fmt == 'qasm':
+            if state:
+                return jsonify({"success": True, "format": "qasm", "content": builder_state_to_qasm(state)})
+            return jsonify({"success": True, "format": "qasm", "content": code})
+
         circuit = parse_qasm(code, language=data.get('language', 'openqasm3'))
         if circuit is None:
             return jsonify({"success": False, "error": "Parser unavailable"}), 400
@@ -1302,18 +1327,14 @@ def builder_export():
         if circuit.parameters:
             import math
             circuit = circuit.assign_parameters({p: math.pi / 2.0 for p in circuit.parameters})
-        from compiler.circuit_io import export_qiskit_python, export_quantikz, export_svg
         if fmt in ('python', 'qiskit'):
             return jsonify({"success": True, "format": "python", "content": export_qiskit_python(circuit)})
-        if fmt in ('latex', 'quantikz'):
-            return jsonify({"success": True, "format": "quantikz", "content": export_quantikz(circuit)})
+        if fmt in ('latex', 'quantikz', 'tex'):
+            return jsonify({"success": True, "format": "latex", "content": export_quantikz(circuit)})
         if fmt == 'svg':
             return jsonify({"success": True, "format": "svg", "content": export_svg(circuit)})
-        if fmt == 'qasm':
-            from compiler.circuit_io import builder_state_to_qasm
-            if state:
-                return jsonify({"success": True, "format": "qasm", "content": builder_state_to_qasm(state)})
-            return jsonify({"success": True, "format": "qasm", "content": code})
+        if fmt in ('text', 'txt', 'ascii'):
+            return jsonify({"success": True, "format": "text", "content": export_text(circuit)})
         return jsonify({"success": False, "error": f"Unknown format: {fmt}"}), 400
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 500

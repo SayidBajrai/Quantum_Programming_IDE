@@ -2,7 +2,7 @@
 
 Product and research roadmap for closing the gap between a teaching-oriented local IDE and a research-grade variational / noise-aware quantum workspace. Items are grouped into milestones; order within a milestone is roughly priority.
 
-**Current baseline:** v1.2.1 (OpenQASM 3 + Quanta, Aer simulation, Circuit Builder, Quanta-only debug/visualizers).
+**Current baseline:** v1.3.1 (OpenQASM 3 + Quanta, Aer simulation, variational lab, noise/mitigation, layer debugger, Circuit Builder multi-format Import/Export, sharp IDE chrome).
 
 ---
 

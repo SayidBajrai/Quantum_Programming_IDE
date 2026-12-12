@@ -798,7 +798,7 @@
         const spaces = byId('ideStatusSpaces');
         if (spaces) spaces.textContent = 'Spaces: 4';
         const version = byId('ideStatusVersion');
-        if (version) version.textContent = 'v1.2.1';
+        if (version) version.textContent = 'v1.3.1';
     }
 
     /* ---------------------------------------------------------------------
